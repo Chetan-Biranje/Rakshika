@@ -2,6 +2,8 @@
 
 Universal-OS is a modular, multi-tenant platform for business, engineering, education, healthcare, cybersecurity and personal workspaces.
 
+Universal-OS is an open-source project led by Chetan Biranje. AI coding tools assist with implementation, testing, and documentation.
+
 > Development status: Phase 1 foundation and Phase 2 module catalog/tenant entitlements are under development. This is not yet a production-ready operating system or a complete implementation of every listed profession.
 
 ## Current foundation

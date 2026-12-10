@@ -6,6 +6,7 @@ import os
 import sys
 
 from universal_os.sdk.client import UniversalOSClient, UniversalOSError
+from universal_os.tapline import SEARCH_PATHS, TaplineError, search
 
 
 def output(value) -> None:
@@ -33,7 +34,17 @@ def main() -> int:
     create.add_argument("--name", required=True)
     create.add_argument("--description", default="")
     sub.add_parser("runs", help="List automation runs")
+    research = sub.add_parser("tapline-search", help="Search the public web through Tapline")
+    research.add_argument("engine", choices=SEARCH_PATHS)
+    research.add_argument("query")
     args = parser.parse_args()
+    if args.command == "tapline-search":
+        try:
+            output(search(args.engine, args.query, os.getenv("TAPLINE_API_KEY", "")))
+        except TaplineError as exc:
+            print(f"Tapline: {exc}", file=sys.stderr)
+            return 1
+        return 0
     client = UniversalOSClient(base_url=args.url)
     try:
         if args.command == "login":

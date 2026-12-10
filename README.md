@@ -197,3 +197,19 @@ The CI security workflow runs CodeQL, Bandit, pip-audit, Gitleaks and Trivy imag
 
 ## Security and production status
 No credentials or production secrets belong in this repository. Production mode rejects SQLite and the development JWT key. Refresh-token rotation/revocation, MFA, SSO/OIDC, login rate limiting, persisted audit events, production PostgreSQL provisioning, PostgreSQL integration tests, backup/restore drills and independent security review remain outstanding.
+
+## Public web research with Tapline
+
+Set `TAPLINE_API_KEY` in your local environment and run:
+
+```sh
+uos tapline-search brave "open source workflow tools"
+uos tapline-search bing "open source workflow tools"
+```
+
+Each command makes one paid Tapline API request and prints the JSON response.
+See the [Tapline setup guide](docs/tapline-research.md) for credentials, credit usage,
+and n8n setup.
+
+Thank you to [Tapline](https://tapline.sh/) for providing 100,000 API credits to
+support Universal-OS research.

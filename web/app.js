@@ -1336,6 +1336,61 @@ async function loadModules() {
     content.append(list);
   } catch (error) { content.append(empty(error.message)); }
 }
+async function loadCustomers() {
+  const content = setContent("Customers");
+  const form = node("form", "panel");
+  form.append(node("h2", "", "Add customer"));
+  const fields = {};
+  for (const [key, label, type, limit] of [
+    ["name", "Name", "text", 180],
+    ["email", "Email", "email", 320],
+    ["phone", "Phone", "tel", 40],
+  ]) {
+    const input = node("input");
+    input.type = type;
+    input.maxLength = limit;
+    const field = node("label", "field", label);
+    field.append(input);
+    form.append(field);
+    fields[key] = input;
+  }
+  fields.name.required = true;
+  fields.name.minLength = 2;
+  const submit = node("button", "primary", "Add customer");
+  submit.type = "submit";
+  form.append(submit);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    try {
+      await api("/api/v1/shared/customers", {
+        method: "POST",
+        body: JSON.stringify({
+          name: fields.name.value.trim(),
+          email: fields.email.value.trim() || null,
+          phone: fields.phone.value.trim() || null,
+        }),
+      });
+      loadCustomers();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  content.append(form);
+  try {
+    const data = await api("/api/v1/shared/customers");
+    const list = node("div", "list");
+    for (const customer of data.items) {
+      list.append(listCard(customer.name, [customer.email, customer.phone].filter(Boolean).join(" · ")));
+    }
+    content.append(data.count ? list : empty("No customers yet."));
+  } catch (error) {
+    content.append(empty(error.message));
+  }
+}
+
 async function loadProjects() {
   const content = setContent("Projects");
   const panel = node("section", "panel");
@@ -1345,21 +1400,83 @@ async function loadProjects() {
   const description = node("textarea"); description.placeholder = "Description";
   const nameField = node("label","field","Name"); nameField.append(name);
   const descriptionField = node("label","field","Description"); descriptionField.append(description);
-  const submit = node("button","primary","Create project"); submit.type = "submit";
-  form.append(nameField,descriptionField,submit);
-  form.addEventListener("submit",async(event)=>{event.preventDefault();try{await api("/api/v1/workspace/projects",{method:"POST",body:JSON.stringify({name:name.value,description:description.value})});loadProjects();}catch(error){alert(error.message);}});
-  panel.append(form); content.append(panel);
+  const customer = node("select");
+  const noCustomer = node("option", "", "No customer");
+  noCustomer.value = "";
+  customer.append(noCustomer);
+  const customerField = node("label", "field", "Customer (optional)");
+  customerField.append(customer);
+  const submit = node("button", "primary", "Create project");
+  submit.type = "submit";
+  form.append(nameField, descriptionField, customerField, submit);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    try {
+      await api("/api/v1/workspace/projects", {
+        method: "POST",
+        body: JSON.stringify({
+          name: name.value.trim(),
+          description: description.value,
+          customer_id: customer.value || null,
+        }),
+      });
+      loadProjects();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  panel.append(form);
+  content.append(panel);
+  const customers = new Map();
+  try {
+    const data = await api("/api/v1/shared/customers");
+    for (const item of data.items) {
+      customers.set(item.id, item.name);
+      const option = node("option", "", item.name);
+      option.value = item.id;
+      customer.append(option);
+    }
+  } catch (error) {
+    customerField.append(empty(error.message));
+  }
   try {
     const data = await api("/api/v1/workspace/projects");
     const list = node("div","list"); list.style.marginTop="16px";
     for(const project of data.items){
-      list.append(listCard(project.name,`${project.status} · ${project.description}`,"Tasks",()=>loadTasks(project)));
+      list.append(listCard(project.name, [project.status, customers.get(project.customer_id), project.description].filter(Boolean).join(" · "), "Open project", () => loadTasks(project)));
     }
     content.append(data.count ? list : empty("No projects yet."));
   } catch(error){content.append(empty(error.message));}
 }
 async function loadTasks(project) {
   const content = setContent(`Tasks · ${project.name}`);
+  const back = node("button", "secondary", "Back to projects");
+  back.addEventListener("click", loadProjects);
+  const approval = node("button", "secondary", "Request project approval");
+  approval.addEventListener("click", async () => {
+    approval.disabled = true;
+    try {
+      await api("/api/v1/shared/approvals", {
+        method: "POST",
+        body: JSON.stringify({
+          resource_type: "workspace_project",
+          resource_id: project.id,
+          title: `Project approval · ${project.name}`,
+        }),
+      });
+      navigate("approvals");
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      approval.disabled = false;
+    }
+  });
+  const actions = node("div", "actions");
+  actions.append(back, approval);
+  content.append(actions);
   const form = node("form","panel");
   form.append(node("h2","","Add task"));
   const title=node("input"); title.required=true; title.placeholder="Task title";
@@ -1421,7 +1538,7 @@ async function loadApprovals() {
   }catch(error){content.append(empty(error.message));}
 }
 async function renderPage(){
-  const pages={sites:loadSiteAttendance,attendance:loadAttendanceSync,overview:loadOverview,launcher:loadLauncher,departments:loadDepartments,modules:loadModules,projects:loadProjects,automation:loadAutomation,approvals:loadApprovals};
+  const pages={sites:loadSiteAttendance,attendance:loadAttendanceSync,overview:loadOverview,launcher:loadLauncher,departments:loadDepartments,modules:loadModules,customers:loadCustomers,projects:loadProjects,automation:loadAutomation,approvals:loadApprovals};
   await (pages[state.page]||loadOverview)();
 }
 async function boot(){

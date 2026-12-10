@@ -94,3 +94,44 @@ def test_unknown_project_returns_not_found():
     client, admin, _, _ = make_client()
     response = client.get("/api/v1/workspace/projects/unknown", headers={"Authorization": f"Bearer {admin}"})
     assert response.status_code == 404
+
+
+def test_customer_project_approval_flow():
+    client, admin, member, other_tenant = make_client()
+    admin_headers = {"Authorization": f"Bearer {admin}"}
+    member_headers = {"Authorization": f"Bearer {member}"}
+    other_headers = {"Authorization": f"Bearer {other_tenant}"}
+    with client._test_factory.begin() as session:
+        role = Role(name="Other admin", tenant_id=session.query(Tenant).filter_by(slug="tenant-b").one().id)
+        from universal_os.models import Permission
+        role.permissions.append(session.query(Permission).filter_by(key="*").one())
+        other_admin = session.query(User).filter_by(email="admin@b.test").one()
+        other_admin.roles.append(role)
+
+    customer = client.post("/api/v1/shared/customers", headers=admin_headers, json={"name": "Example studio"})
+    assert customer.status_code == 201
+    payload = {"name": "Website refresh", "customer_id": customer.json()["id"]}
+    projects = "/api/v1/workspace/projects"
+    assert client.post(projects, headers=other_headers, json=payload).status_code == 422
+    project = client.post(projects, headers=admin_headers, json=payload)
+    assert project.status_code == 201
+    assert project.json()["customer_id"] == payload["customer_id"]
+    project_id = project.json()["id"]
+    task = client.post(f"{projects}/{project_id}/tasks", headers=admin_headers, json={"title": "Design review"})
+    assert task.status_code == 201
+
+    approvals = "/api/v1/shared/approvals"
+    request = {"resource_type": "workspace_project", "resource_id": project_id, "title": "Website approval"}
+    assert client.post(approvals, headers=other_headers, json=request).status_code == 404
+    approval = client.post(approvals, headers=admin_headers, json=request)
+    assert approval.status_code == 201
+    decision_url = f"{approvals}/{approval.json()['id']}/decision"
+    assert client.post(decision_url, headers=member_headers, json={"decision": "approved"}).status_code == 403
+    assert client.post(decision_url, headers=other_headers, json={"decision": "approved"}).status_code == 404
+    decision = client.post(decision_url, headers=admin_headers, json={"decision": "approved"})
+    assert decision.status_code == 200
+    assert decision.json()["status"] == "approved"
+
+    personal = client.post(projects, headers=other_headers, json={"name": "Personal portfolio"})
+    assert personal.status_code == 201
+    assert personal.json()["customer_id"] is None

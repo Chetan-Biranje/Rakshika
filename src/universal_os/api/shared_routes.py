@@ -7,6 +7,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from universal_os.api.dependencies import get_current_user, require_permission
+from universal_os.api.workspace_routes import get_tenant_project
 from universal_os.db import get_session
 from universal_os.models import ApprovalRequest, Customer, DocumentRecord, User
 
@@ -93,6 +94,8 @@ def list_approvals(user: User = Depends(get_current_user), session: Session = De
 
 @router.post("/approvals", status_code=status.HTTP_201_CREATED)
 def create_approval(payload: ApprovalCreate, user: User = Depends(require_permission("approvals:create")), session: Session = Depends(get_session)) -> dict:
+    if payload.resource_type == "workspace_project":
+        get_tenant_project(payload.resource_id, user.tenant_id, session)
     if payload.requested_approver_id:
         approver = session.scalar(select(User).where(User.id == payload.requested_approver_id, User.tenant_id == user.tenant_id, User.is_active.is_(True)))
         if approver is None:

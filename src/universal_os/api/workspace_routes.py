@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from universal_os.api.dependencies import get_current_user, require_permission
 from universal_os.db import get_session
-from universal_os.models import User, WorkspaceProject, WorkspaceTask
+from universal_os.models import Customer, User, WorkspaceProject, WorkspaceTask
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
 
@@ -17,6 +17,7 @@ router = APIRouter(prefix="/workspace", tags=["workspace"])
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=2, max_length=160)
     description: str = Field(default="", max_length=4000)
+    customer_id: str | None = Field(default=None, min_length=1, max_length=36)
 
 
 class ProjectUpdate(BaseModel):
@@ -45,7 +46,7 @@ class TaskUpdate(BaseModel):
 def project_payload(project: WorkspaceProject) -> dict:
     return {
         "id": project.id, "name": project.name, "description": project.description,
-        "status": project.status, "created_by": project.created_by,
+        "customer_id": project.customer_id, "status": project.status, "created_by": project.created_by,
         "created_at": project.created_at.isoformat(), "updated_at": project.updated_at.isoformat(),
     }
 
@@ -88,9 +89,13 @@ def create_project(
     user: User = Depends(require_permission("projects:manage")),
     session: Session = Depends(get_session),
 ) -> dict:
+    if payload.customer_id is not None and session.scalar(select(Customer.id).where(
+        Customer.id == payload.customer_id, Customer.tenant_id == user.tenant_id
+    )) is None:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_CUSTOMER", "message": "Select a customer from this organization."})
     project = WorkspaceProject(
         id=str(uuid4()), tenant_id=user.tenant_id, name=payload.name.strip(),
-        description=payload.description, created_by=user.id,
+        description=payload.description, customer_id=payload.customer_id, created_by=user.id,
     )
     session.add(project)
     session.commit()

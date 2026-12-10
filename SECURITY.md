@@ -1,3 +1,16 @@
 # Security policy
 
-Production support status has not been established. Report suspected vulnerabilities privately through the repository owner's approved contact channel. Include affected version, impact and a sanitized reproduction. Never publish credentials, confidential evidence or personal data in issues. Test only systems for which you have explicit authorization. Use synthetic development data and keep secrets outside Git.
+## Supported versions
+Security fixes are applied to the latest maintained default branch. Pre-release branches are not production-supported releases.
+
+## Reporting a vulnerability
+Please use GitHub's private vulnerability reporting / Security Advisories for this repository. Do not publish exploit details or customer data in public issues.
+
+Include the affected component, impact, reproduction steps, and a proposed mitigation where possible. Do not test against systems you do not own or have explicit permission to assess.
+
+## Security boundaries
+- Never commit credentials, API keys, tokens, private customer data or production database dumps.
+- Use unique production secrets and HTTPS termination at a trusted reverse proxy.
+- Keep tenant scoping and permission checks enabled for every data operation.
+- Review workflow definitions and registered integrations before enabling external actions.
+- Run backups, restore drills and security scans before a production release.

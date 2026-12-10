@@ -1,0 +1,73 @@
+import io
+import json
+from unittest.mock import patch
+
+from universal_os.sdk.client import UniversalOSClient, UniversalOSError
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = json.dumps(payload).encode()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return None
+
+    def read(self):
+        return self.payload
+
+
+def test_sdk_login_uses_auth_endpoint_and_returns_token():
+    client = UniversalOSClient(base_url="http://localhost:8000")
+    with patch("universal_os.sdk.client.urlopen", return_value=FakeResponse({
+        "access_token": "test-token", "token_type": "bearer", "expires_in": 900,
+    })) as open_url:
+        result = client.login("tenant-a", "user@example.test", "password")
+    assert result["access_token"] == "test-token"
+    assert client.token == "test-token"
+    request = open_url.call_args.args[0]
+    assert request.full_url == "http://localhost:8000/api/v1/auth/login"
+    assert json.loads(request.data)["tenant_slug"] == "tenant-a"
+
+
+def test_sdk_adds_bearer_token_to_authenticated_requests():
+    client = UniversalOSClient(base_url="http://localhost:8000", token="access-token")
+    with patch("universal_os.sdk.client.urlopen", return_value=FakeResponse({"items": []})) as open_url:
+        assert client.modules() == {"items": []}
+    request = open_url.call_args.args[0]
+    assert request.get_header("Authorization") == "Bearer access-token"
+
+
+def test_sdk_translates_http_errors():
+    from urllib.error import HTTPError
+    error = HTTPError("https://api.test", 403, "Forbidden", {}, io.BytesIO(b'{"detail":"denied"}'))
+    client = UniversalOSClient(base_url="https://api.test")
+    with patch("universal_os.sdk.client.urlopen", side_effect=error):
+        try:
+            client.me()
+        except UniversalOSError as exc:
+            assert exc.status == 403
+            assert "denied" in str(exc)
+        else:
+            raise AssertionError("HTTP error should be translated")
+
+
+def test_sdk_rejects_non_http_base_url():
+    try:
+        UniversalOSClient(base_url="file:///etc/passwd")
+    except ValueError as exc:
+        assert "HTTP(S)" in str(exc)
+    else:
+        raise AssertionError("Non-HTTP URL must be rejected")
+
+
+def test_sdk_rejects_absolute_request_path():
+    client = UniversalOSClient(base_url="https://api.example.test")
+    try:
+        client.request("GET", "https://attacker.example/path")
+    except ValueError as exc:
+        assert "API path" in str(exc)
+    else:
+        raise AssertionError("Absolute request URL must be rejected")

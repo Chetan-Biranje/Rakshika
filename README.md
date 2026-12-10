@@ -55,6 +55,8 @@ uvicorn universal_os.main:app --reload
 OpenAPI documentation: http://127.0.0.1:8000/docs
 
 ## Authentication
+The bundled Nginx proxy limits login POST requests to 10 per minute per source IP, with a burst of five, and returns HTTP 429 when the limit is exceeded. Keep the API port private. Behind another proxy, configure trusted client IP forwarding or enforce the per-client limit at that proxy.
+
 Login requires tenant slug, email and password:
 
 ```http

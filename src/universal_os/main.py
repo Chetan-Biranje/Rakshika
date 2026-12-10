@@ -1,5 +1,6 @@
 """FastAPI application factory and middleware."""
 import logging
+import re
 from uuid import uuid4
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -40,11 +41,13 @@ logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.I
 
 def create_app() -> FastAPI:
     app = FastAPI(title=settings.app_name, version=__version__, description="Modular multi-tenant platform foundation.", docs_url="/docs" if settings.app_env != "production" else None, redoc_url="/redoc" if settings.app_env != "production" else None)
-    app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type", "X-Request-ID"])
+    app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type", "X-Request-ID"])
 
     @app.middleware("http")
     async def request_context_middleware(request: Request, call_next):
-        request_id = request.headers.get("X-Request-ID") or str(uuid4())
+        request_id = request.headers.get("X-Request-ID", "")
+        if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
+            request_id = str(uuid4())
         request.state.request_id = request_id
         token = set_request_context(RequestContext(request_id=request_id))
         try:

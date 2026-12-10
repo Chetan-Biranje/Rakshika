@@ -1,0 +1,235 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "develop", "feature/**", "phase/**", "phase-*", "phase-*/*"]
+  pull_request:
+    branches: ["main", "release/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install package
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Validate database migrations
+        env:
+          DATABASE_URL: sqlite:///./ci_migration.db
+        run: alembic upgrade head
+      - name: Test
+        run: pytest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Web cache and offline vault regression tests
+        run: node --test tests/web-cache.test.cjs tests/web-offline-vault.test.cjs
+      - name: Validate Docker Compose configuration
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+          JWT_SECRET_KEY: ci-only-jwt-secret-that-is-long-enough-for-compose
+        run: docker compose config --quiet
+      - name: Build API container
+        run: docker build -t universal-os:ci .
+      - name: Build web container
+        run: docker build -f web/Dockerfile -t universal-os-web:ci web
+
+  postgres-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: uos_integration_test
+          POSTGRES_USER: universal_os
+          POSTGRES_PASSWORD: ci-postgres-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U universal_os -d uos_integration_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://universal_os:ci-postgres-password@localhost:5432/uos_integration_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install package
+        run: python -m pip install -e .
+      - name: Apply migrations to PostgreSQL
+        run: alembic upgrade head
+      - name: Run PostgreSQL worker and outbox concurrency tests
+        env:
+          UNIVERSAL_OS_TEST_POSTGRES_URL: postgresql+psycopg://universal_os:ci-postgres-password@localhost:5432/uos_integration_test
+        run: |
+          python -m pip install -e ".[dev]"
+          pytest tests/test_worker_postgres.py tests/test_integration_events_postgres.py -rs
+      - name: Verify migrated schema
+        run: |
+          python - <<'PY'
+          import os
+          from sqlalchemy import create_engine, inspect
+          engine = create_engine(os.environ["DATABASE_URL"])
+          tables = set(inspect(engine).get_table_names())
+          required = {
+              "tenants", "users", "roles", "permissions", "tenant_modules",
+              "workspace_projects", "workspace_tasks", "customers",
+              "document_records", "approval_requests", "workflow_definitions",
+              "workflow_runs", "subscriptions", "audit_events",
+              "hr_attendance_records", "hr_shift_rosters", "hr_attendance_corrections",
+              "warehouse_balances", "stock_reservations", "fabrication_work_orders",
+              "fabrication_job_cards", "fabrication_material_movements",
+              "fabrication_quality_inspections", "integration_events", "fabrication_site_grants",
+          }
+          missing = required - tables
+          assert not missing, f"Missing migrated tables: {sorted(missing)}"
+          print(f"PostgreSQL schema verified: {len(required)} required tables")
+          PY
+
+  compose-smoke:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-compose-password
+      JWT_SECRET_KEY: ci-compose-jwt-secret-that-is-long-enough-for-production-mode
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Build and start stack
+        run: |
+          docker compose build
+          docker compose up -d postgres
+          docker compose run --rm api alembic upgrade head
+          docker compose up -d api web
+      - name: Smoke test API and web proxy
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/health/live; then
+              echo "Web reverse proxy and API are healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Install age for backup recovery drill
+        run: sudo apt-get update && sudo apt-get install -y age
+      - name: Verify encrypted PostgreSQL backup and isolated restore
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          age-keygen -o "$tmp/identity"
+          export BACKUP_RECIPIENT="$(age-keygen -y "$tmp/identity")"
+          export BACKUP_DIR="$tmp/backups"
+          archive="$(bash scripts/backup-postgres.sh)"
+          test -s "$archive"
+          test "$(find "$BACKUP_DIR" -type f | wc -l)" -eq 1
+          expected="$(docker compose exec -T postgres psql -X -U universal_os -d universal_os -Atc 'SELECT version_num FROM alembic_version ORDER BY version_num;')"
+          output="$(bash scripts/verify-postgres-backup.sh "$archive" "$tmp/identity")"
+          grep -Fx "Restored schema revision: $expected" <<< "$output"
+          head -c 64 "$archive" > "$tmp/truncated.age"
+          if bash scripts/verify-postgres-backup.sh "$tmp/truncated.age" "$tmp/identity"; then
+            echo "Corrupt backup unexpectedly restored" >&2
+            exit 1
+          fi
+          if BACKUP_RECIPIENT=age1invalid bash scripts/backup-postgres.sh; then
+            echo "Invalid recipient unexpectedly accepted" >&2
+            exit 1
+          fi
+          test "$(find "$BACKUP_DIR" -type f | wc -l)" -eq 1
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
+
+  performance-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: uos_performance_test
+          POSTGRES_USER: universal_os
+          POSTGRES_PASSWORD: ci-performance-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U universal_os -d uos_performance_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://universal_os:ci-performance-only@127.0.0.1:5432/uos_performance_test
+      UOS_PERF_TEST: disposable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install benchmark dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Migrate disposable database
+        run: alembic upgrade head
+      - name: Verify composite performance indexes
+        run: |
+          python - <<'PY'
+          from sqlalchemy import create_engine, inspect
+          import os
+          engine = create_engine(os.environ["DATABASE_URL"])
+          inspector = inspect(engine)
+          expected = {
+              "department_work_items": ["ix_dept_work_tenant_dept_status"],
+              "fabrication_work_orders": ["ix_fab_order_tenant_site_status","ix_fab_order_tenant_site_created"],
+              "fabrication_daily_reports": ["ix_fab_report_tenant_site_status"],
+              "fabrication_job_cards": ["ix_fab_card_tenant_order_status"],
+              "fabrication_material_movements": ["ix_fab_movement_tenant_order_kind"],
+              "hr_attendance_records": ["ix_attendance_tenant_status"],
+              "stock_reservations": ["ix_reservation_tenant_inventory_status"],
+          }
+          for table, names in expected.items():
+              assert set(names) <= {i["name"] for i in inspector.get_indexes(table)}, table
+          print("Verified eight composite indexes")
+          PY
+      - name: Benchmark 2050 synthetic users at 50 in-flight requests
+        run: |
+          set -euo pipefail
+          export JWT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+          uvicorn universal_os.main:app --host 127.0.0.1 --port 8765 --timeout-keep-alive 30 --no-access-log > /tmp/uos-perf-api.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8765/health/live >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8765/health/live >/dev/null
+          python scripts/load-test.py --users 2050 --concurrency 50 --p95-ms 3000 | tee performance-results.json
+      - name: Summarize synthetic API error types on benchmark failure
+        if: failure()
+        run: |
+          python - <<'PY'
+          from collections import Counter
+          from pathlib import Path
+          import re
+          log = Path("/tmp/uos-perf-api.log")
+          if log.exists():
+              names = re.findall(r"(?m)^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Timeout)):", log.read_text(errors="replace"))
+              print("API exception type counts:", dict(Counter(names)))
+          PY

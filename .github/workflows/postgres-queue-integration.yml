@@ -1,0 +1,65 @@
+name: PostgreSQL queue integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/test_postgres_queue_concurrency.py'
+      - 'tests/test_worker_postgres.py'
+      - 'tests/test_identity_postgres.py'
+      - 'tests/test_migration_states_postgres.py'
+      - 'src/universal_os/identity_sessions.py'
+      - 'src/universal_os/api/auth_routes.py'
+      - 'src/universal_os/api/dependencies.py'
+      - 'src/universal_os/automation/**'
+      - 'src/universal_os/api/automation_routes.py'
+      - 'src/universal_os/models.py'
+      - 'migrations/**'
+      - '.github/workflows/postgres-queue-integration.yml'
+  pull_request:
+    branches: [main, "release/**"]
+    paths:
+      - 'tests/test_postgres_queue_concurrency.py'
+      - 'tests/test_worker_postgres.py'
+      - 'tests/test_identity_postgres.py'
+      - 'tests/test_migration_states_postgres.py'
+      - 'src/universal_os/identity_sessions.py'
+      - 'src/universal_os/api/auth_routes.py'
+      - 'src/universal_os/api/dependencies.py'
+      - 'src/universal_os/automation/**'
+      - 'src/universal_os/api/automation_routes.py'
+      - 'src/universal_os/models.py'
+      - 'migrations/**'
+      - '.github/workflows/postgres-queue-integration.yml'
+permissions:
+  contents: read
+jobs:
+  concurrency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: uos_integration_test
+          POSTGRES_USER: uos_ci
+          POSTGRES_PASSWORD: ci-disposable-postgres-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U uos_ci -d uos_integration_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://uos_ci:ci-disposable-postgres-only@127.0.0.1:5432/uos_integration_test
+      UNIVERSAL_OS_TEST_POSTGRES_URL: postgresql+psycopg://uos_ci:ci-disposable-postgres-only@127.0.0.1:5432/uos_integration_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - run: alembic upgrade head
+      - run: pytest -v tests/test_postgres_queue_concurrency.py tests/test_worker_postgres.py tests/test_identity_postgres.py tests/test_migration_states_postgres.py

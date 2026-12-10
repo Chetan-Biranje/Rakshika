@@ -1,26 +1,27 @@
 # Universal-OS — project foundation
 
-Status: planning baseline; existing claims and tests require independent verification.
+Status: planning baseline; implementation and test results require independent verification.
 
 ## Scope
 
-Public platform distribution.
+Multi-tenant platform.
 
 ## Next milestone
 
-Establish a public README, confirm distribution rights, document upstream compatibility and release process. No private source is copied.
+Review existing API, identity and tenant isolation; inventory implemented modules; define integration contracts and run existing tests.
 
-## Publication and engineering gates
+## Engineering gates
 
-- Preserve existing history. Review changes in focused branches and record actual test results.
-- Use controlled environments, synthetic data and explicitly authorized testing only. Report vulnerabilities privately; do not publish confidential reports or credentials.
-- Distinguish historical notes, newly developed examples and independently reproduced evidence. Do not misrepresent authorship.
-- Confirm distribution rights, license, access permissions and branch controls before release.
+- Preserve existing history and review changes in focused branches.
+- Keep setup instructions and actual test results in the README; add tests alongside implementation.
+- Never commit secrets or unsanitized private data. Report vulnerabilities privately to the repository owner.
+- No paid resources or production activation without approval.
+- Confirm licensing, branch protections and access permissions before release. Do not assume a license grant.
 
 ## Phase 1 checklist
 
-- [x] Scope and next milestone documented
-- [ ] Review existing source and evidence
+- [x] Document scope and next milestone
+- [ ] Audit source, dependencies and existing documentation
 - [ ] Verify security and contribution policies
 - [ ] Record owner-approved license and branch rules
-- [ ] Verify acceptance criteria and test evidence
+- [ ] Review milestone acceptance criteria and test evidence

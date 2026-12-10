@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Universal-OS modular workspace console">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Universal-OS</title>
+</head>
+<body>
+  <div id="login-view" class="login-shell">
+    <form id="login-form" class="login-card">
+      <div class="brand-mark">U</div>
+      <p class="eyebrow">MODULAR WORKSPACE PLATFORM</p>
+      <h1>Universal-OS</h1>
+      <p class="muted">Sign in to your organization workspace.</p>
+      <label>Organization slug<input id="tenant-slug" autocomplete="organization" required placeholder="your-organization"></label>
+      <label>Email<input id="email" type="email" autocomplete="username" required></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </div>
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark small">U</span><span>Universal-OS</span></div>
+      <nav id="navigation" aria-label="Main navigation">
+        <button data-page="overview" class="nav-item active">Overview</button>
+        <button data-page="launcher" class="nav-item">Launcher</button>
+        <button data-page="departments" class="nav-item">Departments</button>
+        <button data-page="sites" class="nav-item">Site Attendance</button>
+        <button data-page="modules" class="nav-item">Workspaces</button>
+        <button data-page="projects" class="nav-item">Projects</button>
+        <button data-page="attendance" class="nav-item">Assigned attendance</button>
+        <button data-page="automation" class="nav-item">Automation</button>
+        <button data-page="approvals" class="nav-item">Approvals</button>
+      </nav>
+      <div class="sidebar-bottom"><span id="user-label" class="muted"></span><button id="logout" class="nav-item">Sign out</button></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div><p class="eyebrow">WORKSPACE CONSOLE</p><h1 id="page-title">Overview</h1></div><span id="api-status" class="status-pill">API status unknown</span></header>
+      <section id="page-content" aria-live="polite"></section>
+    </main>
+  </div>
+  <script src="/offline-vault.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

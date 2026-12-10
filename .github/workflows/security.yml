@@ -1,0 +1,56 @@
+name: Security
+
+on:
+  push:
+    branches: ["main", "phase-*", "phase-*/*"]
+  pull_request:
+    branches: ["main", "release/**"]
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  python-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install package and scanners
+        run: |
+          python -m pip install --upgrade "setuptools>=84.1.0"
+          python -m pip install -e .
+          python -m pip install bandit pip-audit
+      - name: Bandit static analysis
+        run: bandit -r src -ll
+      - name: Dependency vulnerability audit
+        run: pip-audit --skip-editable
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Gitleaks CLI
+        run: go install github.com/zricethezav/gitleaks/v8@v8.24.3
+      - name: Scan repository and history
+        run: ~/go/bin/gitleaks detect --source . --redact --exit-code 1
+
+  container-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -t universal-os:security-scan .
+      - name: Build web image
+        run: docker build -f web/Dockerfile -t universal-os-web:security-scan web
+      - name: Scan API image
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$HOME/.cache:/root/.cache/" aquasec/trivy:0.59.1 image --exit-code 1 --severity CRITICAL,HIGH universal-os:security-scan
+      - name: Scan web image
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$HOME/.cache:/root/.cache/" aquasec/trivy:0.59.1 image --exit-code 1 --severity CRITICAL,HIGH universal-os-web:security-scan

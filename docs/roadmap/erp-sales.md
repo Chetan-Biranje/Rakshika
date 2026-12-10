@@ -1,0 +1,7 @@
+# ERP sales and accounting dashboard increment
+
+Stacked on PR #19; migration 0012 descends from 0011. Sales orders contain immutable INR minor-unit line snapshots, unique references, tenant-scoped customer and stock item checks, and a submitted/approved/rejected/dispatched workflow. An independent approver is required. Dispatch requires D04 read and D06 manage, exact stock versions, and enough inventory for every line. Conditional updates and audit events share a transaction; any stock conflict rolls back all updates. Duplicate dispatch is rejected. Prior purchase receipt API remains available. Orders do not reserve stock, generate payments, or create tax invoices automatically.
+
+Web console adds chart of accounts, journal drafts and posting, invoice drafts, trial balance and sales orders. Multi-line draft forms use JSON arrays in this development increment; dispatch accepts an exact inventory-ID/version mapping. Amounts are displayed in paise to avoid implying statutory accounting or premature precision claims. Existing customer identifiers must come from authorized customer records. No new external services, deployment or production records.
+
+Pending: normalized ledger lines, customer selection UI, stock reservation, partial fulfillment, returns, warehouse transfers, reconciliation, GST rules, browser acceptance and full integration tests. Unit/API regression cases are authored, not asserted passed. Resolve the stacked PR and migration dependencies before integration. Do not use actual financial or customer data pending review.

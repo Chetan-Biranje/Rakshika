@@ -1,0 +1,7 @@
+# Accounting foundation
+
+Adds a tenant-scoped INR account chart, immutable API journal snapshots, independent posting, a bounded trial balance of posted entries and non-statutory invoice drafts with user-supplied tax percentages expressed as basis points. All monetary calculations use integer paise. Invoice tax is rounded half-up per line. The tax rate is an input, not a determination of a legally applicable GST rate. Invoice drafts do not post journals or issue statutory tax invoices.
+
+D03 read/manage/approve permissions are enforced on the accounting routes. Account references and customer IDs are verified within the caller's tenant. The journal creator cannot post their own journal; posting is conditional on draft state. No edit or deletion API for posted entries is added. Journal lines are JSON snapshots validated at the API, not independently constrained relational ledger rows. The trial balance is capped at 10,000 posted journals, and totals are gross debit and credit movements with signed net by account. Production accounting still requires normalized lines, reversal and correction workflows, period closing, reconciliation, chart setup, formal invoice numbering, GST classification and filing, tax review, and financial acceptance. Do not use real financial data yet.
+
+Migration 0011 follows 0010 on the stacked development branch. Reconcile the identity-session migration branch before integration. Tests are authored, not manually executed. No payments, bank connections, external tax services, production migration or deployment.

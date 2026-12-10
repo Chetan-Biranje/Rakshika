@@ -1,0 +1,73 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: uos_pilot_core
+      POSTGRES_USER: uos_core
+      POSTGRES_PASSWORD: ${PILOT_CORE_PASSWORD:?Set pilot core password}
+    volumes:
+      - pilot_core:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uos_core -d uos_pilot_core"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  authority:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: uos_pilot_authority
+      POSTGRES_USER: uos_authority
+      POSTGRES_PASSWORD: ${PILOT_AUTHORITY_PASSWORD:?Set pilot authority password}
+    volumes:
+      - pilot_authority:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uos_authority -d uos_pilot_authority"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  sandbox:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: uos_pilot_sandbox
+      POSTGRES_USER: uos_sandbox
+      POSTGRES_PASSWORD: ${PILOT_SANDBOX_PASSWORD:?Set pilot sandbox password}
+    volumes:
+      - pilot_sandbox:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uos_sandbox -d uos_pilot_sandbox"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  api:
+    build:
+      context: ..
+      dockerfile: commercial/Dockerfile.pilot
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://uos_core:${PILOT_CORE_PASSWORD}@postgres:5432/uos_pilot_core
+      UOS_PILOT_AUTHORITY_URL: postgresql+psycopg://uos_authority:${PILOT_AUTHORITY_PASSWORD}@authority:5432/uos_pilot_authority
+      UOS_PILOT_SANDBOX_URL: postgresql+psycopg://uos_sandbox:${PILOT_SANDBOX_PASSWORD}@sandbox:5432/uos_pilot_sandbox
+      JWT_SECRET_KEY: ${PILOT_JWT_SECRET:?Set pilot JWT secret}
+      ALLOWED_ORIGINS: '["http://127.0.0.1:8180"]'
+      UOS_PILOT_ONLY: "yes"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      authority:
+        condition: service_healthy
+      sandbox:
+        condition: service_healthy
+    expose: ["8000"]
+    security_opt: ["no-new-privileges:true"]
+  web:
+    build:
+      context: ../web
+    ports: ["127.0.0.1:8180:8080"]
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  pilot_core:
+  pilot_authority:
+  pilot_sandbox:

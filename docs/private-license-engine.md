@@ -1,0 +1,7 @@
+# Private license verification
+
+Repository visibility was verified private before writing this branch. Prior PR 41 corrected head def55001ff01b2d78329d255477932a3e27d4f42: all four CI jobs passed (46837487634); three of four security jobs passed (46837487642). CodeQL scanned 118 files but SARIF upload failed because GitHub Advanced Security is not enabled for this private repository. Leave this check visible and unresolved; do not enable a paid service without approval or claim clean security certification.
+
+Separate private package implements Ed25519 verification, strict claims, exact signed payload binding, tenant/product/issuer/time/tier checks and mandatory live authoritative activation callback. A missing or false callback result denies access. Shared core remains unchanged. The commercial guard requires existing role permission and an installed capability as well as verified authorization. No registered paid endpoints, payment provider, authoritative state service, actual license issuance or production keys. Synthetic tests exercise rejection paths; separate wheel builds inspect core/private separation. All new tests remain pending CI.
+
+Before release: approve legal terms and source rights; implement server-owned activation authority and provider settlement verification, idempotent issuance, cancellation/revocation and key rotation; register and audit private endpoints; package the private deployment separately; test client installs and independent security review. No public push, deployment, billing change or paid service.

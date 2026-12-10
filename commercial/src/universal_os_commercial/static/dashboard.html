@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Universal-OS | Private billing</title>
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Commercial billing administration</h1>
+    <p>Development preview. Sandbox activity is not real revenue or license activation.</p>
+    <p id="status" role="status" aria-live="polite">Checking access…</p>
+    <section id="summary" hidden>
+      <h2>License status</h2>
+      <dl id="licenses"></dl>
+      <h2>Test payments only</h2>
+      <dl id="sandbox"></dl>
+      <button id="forecast" type="button">Show 30-day renewal forecast</button>
+      <p id="forecast-status" role="status" aria-live="polite"></p>
+      <dl id="forecast-data"></dl>
+    </section>
+    <button id="refresh" type="button">Refresh</button>
+  </main>
+</body>
+</html>

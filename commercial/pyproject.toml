@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "universal-os-commercial"
+version = "0.2.0"
+description = "Private Universal-OS commercial authorization foundation"
+requires-python = ">=3.11"
+dependencies = ["universal-os==0.2.0", "cryptography>=44", "pydantic>=2,<3", "httpx>=0.27,<1.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+universal_os_commercial = ["static/*.html", "static/*.js"]

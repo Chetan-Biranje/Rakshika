@@ -66,3 +66,21 @@
 #citation { width: min(100% - 2rem, 35rem); }
 #citation form { display: inline; }
 #citation::backdrop { background: #29203abb; }
+
+/* Keep the phone launcher roomy without changing the desktop grid. */
+@media (max-width: 47.999rem) {
+  .workspace-cards { gap: clamp(.65rem, 3vw, 1rem); }
+  .workspace-cards a {
+    min-block-size: 8.25rem;
+    grid-template-rows: auto auto 1fr;
+    padding: .85rem;
+    border-radius: 1.2rem;
+  }
+  .workspace-cards strong { grid-row: 1; }
+  .workspace-cards small { grid-row: 2; }
+  .workspace-cards .tool-art {
+    grid-row: 3;
+    align-self: end;
+    justify-self: start;
+  }
+}

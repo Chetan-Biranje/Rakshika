@@ -1,7 +1,20 @@
 "use strict";
 
 const el = (id) => document.getElementById(id);
-const key = "rakshika-research-prototype-v1";
+const key = "rakshika-research-prototype-v1:" + browserDraftOwner();
+
+function browserDraftOwner() {
+  const token = sessionStorage.getItem("uos_access_token");
+  if (!token) return "anonymous";
+  try {
+    const encoded = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const account = JSON.parse(atob(encoded)).sub;
+    if (typeof account === "string" && account) return account;
+  } catch {
+    // Unknown token formats never reuse the anonymous draft.
+  }
+  return "unidentified-account";
+}
 const empty = () => ({question: "", sources: [], evidence: [], findings: []});
 
 function initialProject() {
@@ -220,3 +233,58 @@ taplineForm.addEventListener("submit", async (event) => {
     button.disabled = false;
   }
 });
+
+let draftRevision = 0;
+let draftToken = null;
+const loadDraft = el("load-draft");
+const saveDraft = el("save-draft");
+const syncStatus = el("sync-status");
+
+async function syncDraft(method) {
+  const token = sessionStorage.getItem("uos_access_token");
+  if (!token) {
+    syncStatus.textContent = "Sign in through the workspace console first.";
+    return;
+  }
+  if (method === "GET" && (project.question || project.sources.length ||
+      project.evidence.length || project.findings.length) &&
+      !window.confirm("Loading replaces the active browser draft. Continue?")) return;
+  if (token !== draftToken) draftRevision = 0;
+  loadDraft.disabled = true;
+  saveDraft.disabled = true;
+  syncStatus.textContent = method === "GET" ? "Loading…" : "Saving…";
+  const previousDocument = JSON.stringify(project);
+  try {
+    const response = await fetch(apiOrigin + "/api/v1/research/draft", {
+      method,
+      headers: {"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+      body: method === "PUT" ? JSON.stringify({revision: draftRevision, document: project}) : undefined,
+      cache: "no-store",
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(typeof data.detail === "string" ? data.detail : "Check the draft size and sign-in.");
+    }
+    if (method === "GET" && data.document && previousDocument !== JSON.stringify(project)) {
+      syncStatus.textContent = "Your draft changed while loading. Load again to replace it.";
+      return;
+    }
+    draftToken = token;
+    draftRevision = data.revision;
+    if (method === "GET" && data.document) {
+      Object.assign(project, data.document);
+      el("question").value = project.question;
+      save();
+    }
+    syncStatus.textContent = method === "PUT" ? "Draft saved to your account." :
+      data.document ? "Saved draft loaded." : "This account has no saved draft.";
+  } catch (error) {
+    syncStatus.textContent = error.message;
+  } finally {
+    loadDraft.disabled = false;
+    saveDraft.disabled = false;
+  }
+}
+
+loadDraft.addEventListener("click", () => syncDraft("GET"));
+saveDraft.addEventListener("click", () => syncDraft("PUT"));

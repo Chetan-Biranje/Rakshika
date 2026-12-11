@@ -930,3 +930,11 @@ class AttendanceSyncEvent(Base):
     attendance_id: Mapped[str] = mapped_column(ForeignKey("hr_attendance_records.id"), nullable=False)
     location_result: Mapped[str] = mapped_column(String(20), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class ResearchDraft(Base):
+    __tablename__ = "research_drafts"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    document: Mapped[dict] = mapped_column(JSON, nullable=False)

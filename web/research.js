@@ -159,3 +159,64 @@ el("copy").addEventListener("click", async () => {
 });
 
 render();
+
+const taplineForm = el("tapline-form");
+const taplineStatus = el("tapline-status");
+const taplineResults = el("tapline-results");
+const apiOrigin = location.port === "3000" && ["localhost", "127.0.0.1"].includes(location.hostname)
+  ? "http://127.0.0.1:8000" : location.origin;
+
+function showSearchResults(results) {
+  taplineResults.replaceChildren(...results.map((source) => {
+    const row = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.textContent = source.title;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const add = document.createElement("button");
+    add.type = "button";
+    add.textContent = "Add source";
+    add.disabled = project.sources.some((item) => item.url === source.url);
+    add.addEventListener("click", () => {
+      if (!project.sources.some((item) => item.url === source.url)) {
+        project.sources.push(source);
+        save();
+      }
+      add.disabled = true;
+      taplineStatus.textContent = "Source added.";
+    });
+    row.append(link, document.createTextNode(" "), add);
+    return row;
+  }));
+}
+
+taplineForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const fields = new FormData(taplineForm);
+  const query = fields.get("query").trim();
+  const token = sessionStorage.getItem("uos_access_token");
+  if (!token || !query) {
+    taplineStatus.textContent = token ? "Enter a public search query." : "Sign in before searching.";
+    return;
+  }
+  const button = taplineForm.querySelector("button");
+  button.disabled = true;
+  taplineResults.replaceChildren();
+  taplineStatus.textContent = "Searching…";
+  try {
+    const response = await fetch(apiOrigin + "/api/v1/research/search", {
+      method: "POST",
+      headers: {"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+      body: JSON.stringify({engine: fields.get("engine"), query}),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Search failed.");
+    showSearchResults(data);
+    taplineStatus.textContent = data.length ? data.length + " results available." : "No sources found.";
+  } catch (error) {
+    taplineStatus.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});

@@ -23,7 +23,8 @@ services:
       context: .
       dockerfile: Dockerfile
     environment:
-      APP_NAME: Universal-OS
+      APP_NAME: Rakshika
+      TAPLINE_API_KEY: ${TAPLINE_API_KEY:-}
       APP_ENV: production
       LOG_LEVEL: INFO
       API_PREFIX: /api/v1

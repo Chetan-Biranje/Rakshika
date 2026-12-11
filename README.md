@@ -4,7 +4,7 @@ Rakshika is a workspace for researchers, including PhD, DSc and DBA scholars. It
 
 The responsive [research workspace](web/research.html) is a local prototype. Serve the `web/` directory as described below, then open `/research.html` or follow the research workspace link from the console. Load the API authorization example to see how a finding links back to its evidence and source. Use **Cite Rakshika** for a copyable software citation.
 
-Research entries are stored for the current browser session. Export a Markdown report to keep a copy. The prototype does not yet synchronize across devices or connect Raksha AI to a model. Tapline search is available through the existing CLI documented below. Add the selected source URLs to the workspace.
+Research entries are stored for the current browser session. Export a Markdown report to keep a copy. The prototype does not yet synchronize across devices or connect Raksha AI to a model. Authenticated users with project management permission can search Brave or Bing and save public results when the API is configured with TAPLINE_API_KEY. The CLI remains available.
 
 Rakshika is led by Chetan Biranje. The existing Universal-OS APIs and client identifiers below describe the inherited platform foundation.
 

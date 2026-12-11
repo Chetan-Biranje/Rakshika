@@ -1,10 +1,12 @@
-# Universal-OS
+# Rakshika
 
-Universal-OS is a modular, multi-tenant platform for business, engineering, education, healthcare, cybersecurity and personal workspaces.
+Rakshika is a workspace for researchers, including PhD, DSc and DBA scholars. Its research workflow connects a question, source material, evidence, findings and a Markdown report.
 
-Universal-OS is an open-source project led by Chetan Biranje. AI coding tools assist with implementation, testing, and documentation.
+The responsive [research workspace](web/research.html) is a local prototype. Serve the `web/` directory as described below, then open `/research.html` or follow the research workspace link from the console. Load the API authorization example to see how a finding links back to its evidence and source. Use **Cite Rakshika** for a copyable software citation.
 
-> Development status: Phase 1 foundation and Phase 2 module catalog/tenant entitlements are under development. This is not yet a production-ready operating system or a complete implementation of every listed profession.
+Research entries are stored for the current browser session. Export a Markdown report to keep a copy. The prototype does not yet synchronize across devices or connect Raksha AI to a model. Tapline search is available through the existing CLI documented below. Add the selected source URLs to the workspace.
+
+Rakshika is led by Chetan Biranje. The existing Universal-OS APIs and client identifiers below describe the inherited platform foundation.
 
 ## Current foundation
 - FastAPI versioned API and request correlation IDs.
@@ -214,4 +216,4 @@ See the [Tapline setup guide](docs/tapline-research.md) for credentials, credit 
 and n8n setup.
 
 Thank you to [Tapline](https://tapline.sh/) for providing 100,000 API credits to
-support Universal-OS research.
+support Rakshika research.

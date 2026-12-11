@@ -3,8 +3,8 @@
   "short_name": "Universal-OS",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#111827",
+  "background_color": "#fff9f3",
+  "theme_color": "#fff9f3",
   "description": "Modular workspace platform console",
   "icons": []
 }

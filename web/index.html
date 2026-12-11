@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#111827">
+  <meta name="theme-color" content="#fff9f3">
   <meta name="description" content="Universal-OS modular workspace console">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
@@ -24,9 +24,10 @@
     </form>
   </div>
   <div id="app-view" class="app-shell hidden">
-    <aside class="sidebar">
+    <header class="sidebar">
       <div class="brand"><span class="brand-mark small">U</span><span>Universal-OS</span></div>
-      <nav id="navigation" aria-label="Main navigation">
+      <details id="workspace-tools"><summary>Workspace tools</summary>
+      <nav id="navigation" aria-label="Workspace tools">
         <button data-page="overview" class="nav-item active">Overview</button>
         <button data-page="launcher" class="nav-item">Launcher</button>
         <button data-page="departments" class="nav-item">Departments</button>
@@ -36,13 +37,18 @@
         <button data-page="attendance" class="nav-item">Assigned attendance</button>
         <button data-page="automation" class="nav-item">Automation</button>
         <button data-page="approvals" class="nav-item">Approvals</button>
-      </nav>
-      <div class="sidebar-bottom"><span id="user-label" class="muted"></span><button id="logout" class="nav-item">Sign out</button></div>
-    </aside>
+      <span id="user-label" class="muted"></span><button id="logout" class="nav-item">Sign out</button>
+      </nav></details>
+    </header>
     <main class="main-content">
-      <header class="topbar"><div><p class="eyebrow">WORKSPACE CONSOLE</p><h1 id="page-title">Overview</h1></div><span id="api-status" class="status-pill">API status unknown</span></header>
+      <header class="topbar"><div><h1 id="page-title">Overview</h1></div><span id="api-status" class="status-pill">API status unknown</span></header>
       <section id="page-content" aria-live="polite"></section>
     </main>
+    <nav id="primary-navigation" class="primary-navigation" aria-label="Main navigation">
+      <button class="nav-item" data-page="workspace">Workspace</button>
+      <button class="nav-item" data-page="raksha">Raksha</button>
+      <button class="nav-item" data-page="activity">Activity</button>
+    </nav>
   </div>
   <script src="/offline-vault.js" defer></script>
   <script src="/app.js" defer></script>

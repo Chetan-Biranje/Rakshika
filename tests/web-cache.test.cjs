@@ -29,7 +29,7 @@ test("old private-response cache is removed without deleting other app caches", 
   let promise;
   handlers.activate({ waitUntil: p => { promise = p; } });
   await promise;
-  assert.deepEqual(removed, ["universal-os-shell-v1", "universal-os-shell-v2", "universal-os-shell-v3", "universal-os-shell-v4", "universal-os-shell-v5", "universal-os-shell-v6", "universal-os-shell-v7", "universal-os-shell-v8", "universal-os-shell-v9", "universal-os-shell-v10", "universal-os-shell-v11", "universal-os-shell-v12", "universal-os-shell-v13", "universal-os-shell-v14", "universal-os-shell-v15", "universal-os-shell-v16", "universal-os-shell-v17", "universal-os-shell-v18", "universal-os-shell-v19", "universal-os-shell-v20", "universal-os-shell-v21", "universal-os-shell-v22", "universal-os-shell-v23"]);
+  assert.deepEqual(removed, ["universal-os-shell-v1", "universal-os-shell-v2", "universal-os-shell-v3", "universal-os-shell-v4", "universal-os-shell-v5", "universal-os-shell-v6", "universal-os-shell-v7", "universal-os-shell-v8", "universal-os-shell-v9", "universal-os-shell-v10", "universal-os-shell-v11", "universal-os-shell-v12", "universal-os-shell-v13", "universal-os-shell-v14", "universal-os-shell-v15", "universal-os-shell-v16", "universal-os-shell-v17", "universal-os-shell-v18", "universal-os-shell-v19", "universal-os-shell-v20", "universal-os-shell-v21", "universal-os-shell-v22", "universal-os-shell-v23", "universal-os-shell-v24"]);
 });
 
 test("API, arbitrary paths, authenticated and cross-origin requests bypass cache", () => {

@@ -1,5 +1,5 @@
 const API_BASE = window.location.port === "3000" && ["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://127.0.0.1:8000" : window.location.origin;
-const state = { token: sessionStorage.getItem("uos_access_token"), user: null, page: "overview" };
+const state = { token: sessionStorage.getItem("uos_access_token"), user: null, page: "workspace" };
 const $ = (id) => document.getElementById(id);
 // The unlocked key and plaintext queue live only in memory.
 let attendanceVault = null;
@@ -205,7 +205,7 @@ function showApp() {
   $("login-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
   $("user-label").textContent = state.user?.email || "Signed in";
-  renderPage();
+  navigate(state.page);
 }
 $("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -231,15 +231,19 @@ $("logout").addEventListener("click", async () => {
   state.token = null; state.user = null; sessionStorage.removeItem("uos_access_token");
   $("page-content").replaceChildren(); $("password").value = ""; showLogin(message);
 });
-$("navigation").addEventListener("click", (event) => {
+$("app-view").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-page]");
   if (!button) return;
+  $("workspace-tools").open = false;
   navigate(button.dataset.page);
 });
 function navigate(page) {
   state.page = page;
   document.querySelectorAll(".nav-item[data-page]").forEach((item) => {
-    item.classList.toggle("active", item.dataset.page === page);
+    const selected = item.dataset.page === page;
+    item.classList.toggle("active", selected);
+    if (selected) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
   });
   renderPage();
 }
@@ -268,6 +272,129 @@ function listCard(title, detail, actionLabel, onAction) {
   return item;
 }
 function empty(text) { return node("div", "empty", text); }
+function workspaceLink(label, page, className = "secondary") {
+  const button = node("button", className, label);
+  button.type = "button";
+  button.dataset.page = page;
+  return button;
+}
+
+async function loadWorkspace() {
+  const content = setContent("Workspace");
+  const modules = node("div", "workspace-grid");
+  const links = [
+    ["Code-Raksha", "Manage workflow drafts and automation.", "automation", "code"],
+    ["Research", "Browse enabled research and workspaces.", "launcher", "research"],
+    ["Business", "Open department work queues.", "departments", "business"],
+    ["Personal", "Open your organization’s shared projects.", "projects", "personal"]
+  ];
+  for (const [title, description, page, art] of links) {
+    const button = workspaceLink("", page, "workspace-card module-" + art);
+    const image = node("img");
+    image.src = "/art/" + art + ".webp";
+    image.alt = "";
+    const copy = node("span", "workspace-copy");
+    copy.append(node("strong", "", title), node("span", "", description));
+    button.append(image, copy, node("span", "card-arrow", "›"));
+    button.lastElementChild.setAttribute("aria-hidden", "true");
+    modules.append(button);
+  }
+  const panel = node("section", "panel workspace-runs");
+  const heading = node("div", "section-head");
+  heading.append(node("h2", "", "Workflow runs"), workspaceLink("View activity", "activity", "text-link"));
+  const list = node("div", "list");
+  panel.append(heading, list);
+  content.append(modules, panel);
+  await showRunData(list, runs => {
+    renderRunList(list, runs.slice(0, 3), "No workflow runs yet.");
+  });
+}
+
+async function showRunData(target, render) {
+  const token = state.token;
+  const current = () => target.isConnected && token === state.token;
+  target.replaceChildren(node("p", "muted", "Loading workflow runs…"));
+  try {
+    const data = await api("/api/v1/automation/runs");
+    if (!current()) return;
+    let names = new Map();
+    try {
+      const workflows = await api("/api/v1/automation/workflows");
+      names = new Map(workflows.items.map(workflow => [workflow.id, workflow.name]));
+    } catch {
+      // The run list stays usable when workflow names cannot be loaded.
+    }
+    if (current()) render(data.items.map(run => ({
+      ...run, name: names.get(run.workflow_id) ?? "Workflow " + run.workflow_id
+    })));
+  } catch (error) {
+    if (current()) target.replaceChildren(empty(error.message));
+  }
+}
+
+function renderRunList(list, runs, emptyMessage) {
+  list.replaceChildren(...runs.map(run => {
+    const row = listCard(run.name, new Date(run.created_at).toLocaleString());
+    row.append(node("span", "tag run-" + run.status, run.status.replaceAll("_", " ")));
+    return row;
+  }));
+  if (!runs.length) list.append(empty(emptyMessage));
+}
+
+async function loadActivity() {
+  const content = setContent("Activity");
+  const search = node("input");
+  search.type = "search";
+  search.placeholder = "Search workflow activity";
+  search.disabled = true;
+  const list = node("div", "list");
+  content.append(labeledField("Search activity", search), node("h2", "", "Recent workflow runs"), list);
+  await showRunData(list, runs => {
+    search.disabled = false;
+    const filter = () => {
+      const query = search.value.trim().toLowerCase();
+      const matching = runs.filter(run => (run.name + " " + run.status.replaceAll("_", " ")).toLowerCase().includes(query));
+      renderRunList(list, matching, query ? "No matching workflow runs." : "No workflow runs yet.");
+    };
+    search.addEventListener("input", filter);
+    filter();
+  });
+}
+
+function loadRaksha() {
+  const content = setContent("Raksha");
+  const header = node("div", "raksha-intro");
+  const owl = node("img");
+  owl.src = "/art/owl.webp";
+  owl.alt = "";
+  header.append(owl, node("p", "", "Review your organization's workflow runs."));
+  const ask = node("button", "primary", "What needs review?");
+  ask.type = "button";
+  const summary = node("div", "raksha-summary");
+  ask.addEventListener("click", async () => {
+    ask.disabled = true;
+    await showRunData(summary, runs => {
+      const review = runs.filter(run => ["failed", "waiting_approval"].includes(run.status));
+      const panel = node("section", "panel");
+      panel.append(node("h2", "", "Workflow review"));
+      const counts = node("ul", "review-counts");
+      for (const [label, total] of [
+        ["Completed", runs.filter(run => run.status === "succeeded").length],
+        ["Running", runs.filter(run => run.status === "running").length],
+        ["Needs review", review.length]
+      ]) {
+        const item = node("li");
+        item.append(node("span", "", label), node("strong", "", total));
+        counts.append(item);
+      }
+      panel.append(counts, workspaceLink("Review activity", "activity", "primary"));
+      summary.replaceChildren(panel);
+    });
+    ask.disabled = false;
+  });
+  content.append(header, ask, summary);
+}
+
 async function loadOverview(siteCode = "") {
   const content = setContent("Central management dashboard");
   const token = state.token;
@@ -1421,8 +1548,8 @@ async function loadApprovals() {
   }catch(error){content.append(empty(error.message));}
 }
 async function renderPage(){
-  const pages={sites:loadSiteAttendance,attendance:loadAttendanceSync,overview:loadOverview,launcher:loadLauncher,departments:loadDepartments,modules:loadModules,projects:loadProjects,automation:loadAutomation,approvals:loadApprovals};
-  await (pages[state.page]||loadOverview)();
+  const pages={workspace:loadWorkspace,raksha:loadRaksha,activity:loadActivity,sites:loadSiteAttendance,attendance:loadAttendanceSync,overview:loadOverview,launcher:loadLauncher,departments:loadDepartments,modules:loadModules,projects:loadProjects,automation:loadAutomation,approvals:loadApprovals};
+  await (pages[state.page]||loadWorkspace)();
 }
 async function boot(){
   if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});

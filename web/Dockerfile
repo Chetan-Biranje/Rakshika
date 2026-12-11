@@ -8,7 +8,7 @@ RUN apk upgrade --no-cache \
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY default.conf /etc/nginx/conf.d/default.conf
-COPY index.html styles.css app.js offline-vault.js manifest.webmanifest sw.js /usr/share/nginx/html/
+COPY index.html styles.css app.js offline-vault.js manifest.webmanifest sw.js research.html research.css research.js /usr/share/nginx/html/
 
 USER nginx
 EXPOSE 8080

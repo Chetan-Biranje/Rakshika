@@ -1,0 +1,15 @@
+.research-shell { width: min(100% - 2rem, 58rem); margin: 2rem auto; }
+.research-header, .research-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.research-header { justify-content: space-between; }
+.research-header h1, .research-header p { margin: .25rem 0; }
+.research-nav { margin: 1.25rem 0; }
+.research-shell a { color: #a5c8ff; }
+.research-shell section, #citation { padding: clamp(1rem, 4vw, 1.8rem); background: #111b2c; border: 1px solid #334155; border-radius: 1rem; color: #e5e7eb; }
+.research-shell section { margin-block: 1rem; }
+.research-shell pre, .research-shell li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.research-shell li { padding-block: .25rem; }
+.research-shell button { padding: .65rem .9rem; color: #fff; background: #1e40af; border: 1px solid #93c5fd; border-radius: .5rem; }
+.research-shell :focus-visible { outline: 2px solid #fde68a; outline-offset: 3px; }
+#citation { width: min(100% - 2rem, 35rem); }
+#citation form { display: inline; }
+#citation::backdrop { background: #030712bb; }

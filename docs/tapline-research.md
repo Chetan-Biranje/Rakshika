@@ -21,3 +21,7 @@ Auth credential with header name `X-API-Key` and your Tapline key as its value.
 Select that credential in the node. For a second search engine, add a second
 node and select the same credential. Run the workflow manually to validate
 the response before adding a schedule or downstream storage.
+
+## Rakshika web workspace
+
+Configure `TAPLINE_API_KEY` on the API server. Sign in through the workspace console in the same tab, open the research workspace, and search under Sources. Searches require the existing `projects:manage` permission. A search consumes credits. Only the query and selected search engine are sent to Tapline. The browser receives result titles and URLs.

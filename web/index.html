@@ -4,28 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#111827">
-  <meta name="description" content="Universal-OS modular workspace console">
+  <meta name="description" content="Rakshika research workspace">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
-  <title>Universal-OS</title>
+  <title>Rakshika</title>
 </head>
 <body>
   <div id="login-view" class="login-shell">
     <form id="login-form" class="login-card">
-      <div class="brand-mark">U</div>
-      <p class="eyebrow">MODULAR WORKSPACE PLATFORM</p>
-      <h1>Universal-OS</h1>
+      <div class="brand-mark">R</div>
+      <p class="eyebrow">RESEARCH WORKSPACE</p>
+      <h1>Rakshika</h1>
       <p class="muted">Sign in to your organization workspace.</p>
       <label>Organization slug<input id="tenant-slug" autocomplete="organization" required placeholder="your-organization"></label>
       <label>Email<input id="email" type="email" autocomplete="username" required></label>
       <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
       <button class="primary" type="submit">Sign in</button>
+      <p><a href="/research.html">Open research workspace</a></p>
       <p id="login-error" class="error" role="alert"></p>
     </form>
   </div>
   <div id="app-view" class="app-shell hidden">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark small">U</span><span>Universal-OS</span></div>
+      <div class="brand"><span class="brand-mark small">R</span><span>Rakshika</span></div>
+      <p><a href="/research.html">Research workspace</a></p>
       <nav id="navigation" aria-label="Main navigation">
         <button data-page="overview" class="nav-item active">Overview</button>
         <button data-page="launcher" class="nav-item">Launcher</button>

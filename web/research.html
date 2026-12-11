@@ -27,9 +27,16 @@
     </section>
     <section id="sources">
       <h2>Sources</h2>
-      <details><summary>Raksha AI and Tapline research</summary>
-        <p>Use the existing Tapline CLI to search, then add selected results below. Live assistant replies are unavailable in this prototype.</p>
-        <pre>uos tapline-search brave "API authorization regression testing"</pre>
+      <details>
+        <summary>Search with Tapline</summary>
+        <p><a href="/">Sign in through the workspace console</a> first. Each search uses Tapline credits and sends the query to Tapline. Use public research terms.</p>
+        <form id="tapline-form">
+          <label class="field">Search engine<select name="engine"><option value="brave">Brave</option><option value="bing">Bing</option></select></label>
+          <label class="field">Public search query<input name="query" required maxlength="400"></label>
+          <button type="submit">Search Tapline</button>
+        </form>
+        <p id="tapline-status" role="status"></p>
+        <ul id="tapline-results"></ul>
       </details>
       <form id="source-form">
         <label class="field">Source title<input name="title" required maxlength="200"></label>

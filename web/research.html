@@ -16,14 +16,18 @@
       <div><h1>Rakshika</h1><p>A workspace for researchers</p></div>
       <button id="cite" type="button">Cite Rakshika</button>
     </header>
-    <p class="muted">Prototype. Entries are saved in this browser session. Export your report before closing it.</p>
+    <p class="muted">Entries stay in this browser session until you save them to your account.</p>
     <nav class="research-nav" aria-label="Research workflow">
       <a href="#project">Project</a><a href="#sources">Sources</a><a href="#evidence">Evidence</a><a href="#findings">Findings</a><a href="#report">Report</a>
     </nav>
     <section id="project">
       <h2>Project</h2>
+      <p class="muted">Sign in to save your private draft and open it on another device.</p>
+      <button id="load-draft" type="button">Load saved draft</button>
+      <button id="save-draft" type="button">Save to account</button>
+      <p id="sync-status" role="status"></p>
       <button id="load-demo" type="button">Load API authorization example</button>
-      <label class="field">Research question<textarea id="question" rows="3"></textarea></label>
+      <label class="field">Research question<textarea id="question" rows="3" maxlength="5000"></textarea></label>
     </section>
     <section id="sources">
       <h2>Sources</h2>

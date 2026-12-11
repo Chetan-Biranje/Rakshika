@@ -3,24 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#111827">
+  <meta name="theme-color" content="#faf4ed">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/research.css">
   <title>Rakshika | Research workspace</title>
   <script src="/research.js" defer></script>
 </head>
-<body>
+<body class="rakshika-page">
   <main class="research-shell">
     <header class="research-header">
-      <div><h1>Rakshika</h1><p>A workspace for researchers</p></div>
+      <a class="rakshika-brand" href="#workspace"><span aria-hidden="true">◆</span> Rakshika</a>
       <button id="cite" type="button">Cite Rakshika</button>
     </header>
-    <p class="muted">Entries stay in this browser session until you save them to your account.</p>
-    <nav class="research-nav" aria-label="Research workflow">
-      <a href="#project">Project</a><a href="#sources">Sources</a><a href="#evidence">Evidence</a><a href="#findings">Findings</a><a href="#raksha">Raksha AI</a><a href="#report">Report</a>
-    </nav>
-    <section id="project">
+    <div id="workspace" data-view>
+      <div class="view-heading">
+        <div><h1>Workspace</h1><p>Collect sources, organize evidence, and write your findings.</p></div>
+        <span class="view-icon" aria-hidden="true">🌱</span>
+      </div>
+      <nav class="workspace-cards" aria-label="Research tools">
+        <a href="#project"><span aria-hidden="true">🗂️</span><strong>Project</strong><small>Research question and draft</small></a>
+        <a href="#sources"><span aria-hidden="true">📚</span><strong>Sources</strong><small>Search and save references</small></a>
+        <a href="#evidence"><span aria-hidden="true">🔍</span><strong>Evidence</strong><small>Record your observations</small></a>
+        <a href="#findings"><span aria-hidden="true">📝</span><strong>Findings</strong><small>Turn evidence into a report</small></a>
+      </nav>
+      <section id="project">
       <h2>Project</h2>
       <p class="muted">Sign in to save your private draft and open it on another device.</p>
       <button id="load-draft" type="button">Load saved draft</button>
@@ -67,8 +74,16 @@
       </form>
       <ol id="finding-list"></ol>
     </section>
-    <section id="raksha">
-      <h2>Raksha AI</h2>
+    <section id="report">
+      <h2>Report</h2>
+      <button id="export" type="button">Export Markdown</button>
+      <label class="field">Markdown preview<textarea id="preview" rows="12" readonly></textarea></label>
+    </section>
+    <p id="status" role="status"></p>
+    </div>
+    <div id="raksha" data-view hidden>
+      <div class="view-heading"><div><h1>Raksha AI</h1><p>Review your research notes and find gaps in the evidence.</p></div><span class="view-icon" aria-hidden="true">🦉</span></div>
+      <section aria-label="Research review">
       <form id="review-form">
         <label class="field">Question<input name="question" required maxlength="2000"></label>
         <label class="field">Notes to review<textarea name="evidence" rows="6" required maxlength="12000"></textarea></label>
@@ -77,13 +92,25 @@
       </form>
       <p id="review-status" role="status"></p>
       <label class="field">Review<textarea id="review-output" rows="8" readonly></textarea></label>
-    </section>
-    <section id="report">
-      <h2>Report</h2>
-      <button id="export" type="button">Export Markdown</button>
-      <label class="field">Markdown preview<textarea id="preview" rows="12" readonly></textarea></label>
-    </section>
-    <p id="status" role="status"></p>
+      </section>
+    </div>
+    <div id="activity" data-view hidden>
+      <div class="view-heading"><div><h1>Activity</h1><p>Track what’s in your current research draft.</p></div><span class="view-icon" aria-hidden="true">🔔</span></div>
+      <section aria-label="Draft overview">
+        <h2>Draft overview</h2>
+        <ul class="activity-list">
+          <li><a href="#sources">Sources</a><output id="activity-sources">0</output></li>
+          <li><a href="#evidence">Evidence</a><output id="activity-evidence">0</output></li>
+          <li><a href="#findings">Findings</a><output id="activity-findings">0</output></li>
+        </ul>
+        <a href="#report">Open report →</a>
+      </section>
+    </div>
+    <nav class="workspace-tabs" aria-label="Main navigation">
+      <a href="#workspace" aria-current="page"><span aria-hidden="true">⌂</span>Workspace</a>
+      <a href="#raksha"><span aria-hidden="true">✧</span>Raksha AI</a>
+      <a href="#activity"><span aria-hidden="true">▤</span>Activity</a>
+    </nav>
     <dialog id="citation">
       <h2>Cite Rakshika</h2>
       <label class="field">Software citation<textarea id="citation-text" rows="5" readonly></textarea></label>

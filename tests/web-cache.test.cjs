@@ -15,7 +15,7 @@ function harness() {
   };
   const caches = {
     open: async () => cache,
-    keys: async () => ["universal-os-shell-v1", "universal-os-shell-v2", "universal-os-shell-v3", "universal-os-shell-v4", "universal-os-shell-v5", "universal-os-shell-v6", "universal-os-shell-v7", "universal-os-shell-v8", "universal-os-shell-v9", "universal-os-shell-v10", "universal-os-shell-v11", "universal-os-shell-v12", "universal-os-shell-v13", "universal-os-shell-v14", "universal-os-shell-v15", "universal-os-shell-v16", "universal-os-shell-v17", "universal-os-shell-v18", "universal-os-shell-v19", "universal-os-shell-v20", "universal-os-shell-v21", "universal-os-shell-v22", "universal-os-shell-v23", "universal-os-shell-v24", "other-app"],
+    keys: async () => ["universal-os-shell-v1", "universal-os-shell-v2", "universal-os-shell-v3", "universal-os-shell-v4", "universal-os-shell-v5", "universal-os-shell-v6", "universal-os-shell-v7", "universal-os-shell-v8", "universal-os-shell-v9", "universal-os-shell-v10", "universal-os-shell-v11", "universal-os-shell-v12", "universal-os-shell-v13", "universal-os-shell-v14", "universal-os-shell-v15", "universal-os-shell-v16", "universal-os-shell-v17", "universal-os-shell-v18", "universal-os-shell-v19", "universal-os-shell-v20", "universal-os-shell-v21", "universal-os-shell-v22", "universal-os-shell-v23", "universal-os-shell-v24", "universal-os-shell-v25", "other-app"],
     delete: async key => { removed.push(key); }
   };
   vm.runInNewContext(fs.readFileSync("web/sw.js", "utf8"), {
@@ -29,7 +29,7 @@ test("old private-response cache is removed without deleting other app caches", 
   let promise;
   handlers.activate({ waitUntil: p => { promise = p; } });
   await promise;
-  assert.deepEqual(removed, ["universal-os-shell-v1", "universal-os-shell-v2", "universal-os-shell-v3", "universal-os-shell-v4", "universal-os-shell-v5", "universal-os-shell-v6", "universal-os-shell-v7", "universal-os-shell-v8", "universal-os-shell-v9", "universal-os-shell-v10", "universal-os-shell-v11", "universal-os-shell-v12", "universal-os-shell-v13", "universal-os-shell-v14", "universal-os-shell-v15", "universal-os-shell-v16", "universal-os-shell-v17", "universal-os-shell-v18", "universal-os-shell-v19", "universal-os-shell-v20", "universal-os-shell-v21", "universal-os-shell-v22", "universal-os-shell-v23"]);
+  assert.deepEqual(removed, ["universal-os-shell-v1", "universal-os-shell-v2", "universal-os-shell-v3", "universal-os-shell-v4", "universal-os-shell-v5", "universal-os-shell-v6", "universal-os-shell-v7", "universal-os-shell-v8", "universal-os-shell-v9", "universal-os-shell-v10", "universal-os-shell-v11", "universal-os-shell-v12", "universal-os-shell-v13", "universal-os-shell-v14", "universal-os-shell-v15", "universal-os-shell-v16", "universal-os-shell-v17", "universal-os-shell-v18", "universal-os-shell-v19", "universal-os-shell-v20", "universal-os-shell-v21", "universal-os-shell-v22", "universal-os-shell-v23", "universal-os-shell-v24"]);
 });
 
 test("API, arbitrary paths, authenticated and cross-origin requests bypass cache", () => {
@@ -68,6 +68,7 @@ test("API, arbitrary paths, authenticated and cross-origin requests bypass cache
     ["https://uos.example/api/v1/warehouse/identifier-lookup?value=SYN-01", true, "GET"],
     ["https://uos.example/api/v1/erp/sales-orders/test/reserve", true, "POST"],
     ["https://uos.example/api/v1/workspace/projects", false, "GET"],
+    ["https://uos.example/api/v1/research/search", true, "POST"],
     ["https://uos.example/private", false, "GET"],
     ["https://uos.example/app.js", true, "GET"],
     ["https://uos.example/app.js?private=1", false, "GET"],
@@ -83,10 +84,12 @@ test("API, arbitrary paths, authenticated and cross-origin requests bypass cache
 
 test("static assets can fall back to offline shell", async () => {
   const { handlers } = harness();
-  let promise;
-  handlers.fetch({
-    request: { url: "https://uos.example/app.js", method: "GET", headers: { has: () => false } },
-    respondWith: p => { promise = p; }
-  });
-  assert.equal(await promise, "offline-shell");
+  for (const path of ["/app.js", "/research.html", "/research.css", "/research.js"]) {
+    let promise;
+    handlers.fetch({
+      request: { url: `https://uos.example${path}`, method: "GET", headers: { has: () => false } },
+      respondWith: p => { promise = p; }
+    });
+    assert.equal(await promise, "offline-shell");
+  }
 });

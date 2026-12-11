@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/research.css">
+  <title>Rakshika | Research workspace</title>
+  <script src="/research.js" defer></script>
+</head>
+<body>
+  <main class="research-shell">
+    <header class="research-header">
+      <div><h1>Rakshika</h1><p>A workspace for researchers</p></div>
+      <button id="cite" type="button">Cite Rakshika</button>
+    </header>
+    <p class="muted">Prototype. Entries are saved in this browser session. Export your report before closing it.</p>
+    <nav class="research-nav" aria-label="Research workflow">
+      <a href="#project">Project</a><a href="#sources">Sources</a><a href="#evidence">Evidence</a><a href="#findings">Findings</a><a href="#report">Report</a>
+    </nav>
+    <section id="project">
+      <h2>Project</h2>
+      <button id="load-demo" type="button">Load API authorization example</button>
+      <label class="field">Research question<textarea id="question" rows="3"></textarea></label>
+    </section>
+    <section id="sources">
+      <h2>Sources</h2>
+      <details><summary>Raksha AI and Tapline research</summary>
+        <p>Use the existing Tapline CLI to search, then add selected results below. Live assistant replies are unavailable in this prototype.</p>
+        <pre>uos tapline-search brave "API authorization regression testing"</pre>
+      </details>
+      <form id="source-form">
+        <label class="field">Source title<input name="title" required maxlength="200"></label>
+        <label class="field">Source URL<input name="url" type="url" required maxlength="2048"></label>
+        <button>Add source</button>
+      </form>
+      <ol id="source-list"></ol>
+    </section>
+    <section id="evidence">
+      <h2>Evidence</h2>
+      <form id="evidence-form">
+        <label class="field">Source<select name="source" id="evidence-source" required></select></label>
+        <label class="field">Observation or test result<textarea name="note" rows="3" required maxlength="5000"></textarea></label>
+        <button>Add evidence</button>
+      </form>
+      <ol id="evidence-list"></ol>
+    </section>
+    <section id="findings">
+      <h2>Findings</h2>
+      <form id="finding-form">
+        <label class="field">Evidence<select name="evidence" id="finding-evidence" required></select></label>
+        <label class="field">Finding<textarea name="note" rows="3" required maxlength="5000"></textarea></label>
+        <button>Add finding</button>
+      </form>
+      <ol id="finding-list"></ol>
+    </section>
+    <section id="report">
+      <h2>Report</h2>
+      <button id="export" type="button">Export Markdown</button>
+      <label class="field">Markdown preview<textarea id="preview" rows="12" readonly></textarea></label>
+    </section>
+    <p id="status" role="status"></p>
+    <dialog id="citation">
+      <h2>Cite Rakshika</h2>
+      <label class="field">Software citation<textarea id="citation-text" rows="5" readonly></textarea></label>
+      <button id="copy" type="button">Copy citation</button>
+      <form method="dialog"><button>Close</button></form>
+      <p id="citation-status" role="status"></p>
+    </dialog>
+  </main>
+</body>
+</html>

@@ -24,6 +24,8 @@ services:
       dockerfile: Dockerfile
     environment:
       APP_NAME: Rakshika
+      RAKSHA_OPENAI_API_KEY: ${RAKSHA_OPENAI_API_KEY:-}
+      RAKSHA_OPENAI_MODEL: ${RAKSHA_OPENAI_MODEL:-}
       TAPLINE_API_KEY: ${TAPLINE_API_KEY:-}
       APP_ENV: production
       LOG_LEVEL: INFO

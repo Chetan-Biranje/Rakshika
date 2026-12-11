@@ -27,7 +27,17 @@
 .workspace-cards a:nth-child(2) { background: #e3f3ea; }
 .workspace-cards a:nth-child(3) { background: #faeedc; }
 .workspace-cards a:nth-child(4) { background: #f8e8ee; }
-.workspace-cards a span { font-size: 1.65rem; }
+.tool-art {
+  display: block;
+  width: clamp(3.8rem, 16vw, 6rem);
+  aspect-ratio: 1;
+  background: url("/research-icons.webp") no-repeat;
+  background-size: 200% 200%;
+}
+.tool-art-project { background-position: left top; }
+.tool-art-sources { background-position: right top; }
+.tool-art-evidence { background-position: left bottom; }
+.tool-art-findings { background-position: right bottom; }
 .workspace-cards small { color: #51485f; }
 @media (min-width: 48rem) { .workspace-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .research-shell section, #citation { padding: clamp(.9rem, 3vw, 1.5rem); background: #fffdfa; border: 1px solid var(--border); border-radius: 1.1rem; color: #252039; }

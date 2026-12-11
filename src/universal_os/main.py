@@ -23,6 +23,7 @@ from universal_os.api.module_routes import router as module_router
 from universal_os.api.operations_dashboard_routes import router as operations_dashboard_router
 from universal_os.api.integration_event_routes import router as integration_event_router
 from universal_os.api.routes import router
+from universal_os.api.research_routes import router as research_router
 from universal_os.api.workspace_routes import router as workspace_router
 from universal_os.api.shared_routes import router as shared_router
 from universal_os.api.automation_routes import router as automation_router
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
     app.include_router(integration_event_router, prefix=settings.api_prefix)
     app.include_router(department_router, prefix=settings.api_prefix)
     app.include_router(workspace_router, prefix=settings.api_prefix)
+    app.include_router(research_router, prefix=settings.api_prefix)
     app.include_router(shared_router, prefix=settings.api_prefix)
     app.include_router(automation_router, prefix=settings.api_prefix)
     app.include_router(billing_router, prefix=settings.api_prefix)

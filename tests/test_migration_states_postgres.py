@@ -18,7 +18,7 @@ pytestmark = pytest.mark.skipif(
     not os.getenv("UNIVERSAL_OS_TEST_POSTGRES_URL"),
     reason="Set UNIVERSAL_OS_TEST_POSTGRES_URL to a local disposable PostgreSQL server.",
 )
-HEAD = "0027_department_work_review"  # update when a newer migration lands
+HEAD = "0028_research_drafts"  # update when a newer migration lands
 
 
 @pytest.fixture
@@ -71,7 +71,7 @@ def test_fresh_install_reaches_single_head(scratch):
     alembic(url, "upgrade", "head")
     assert version(engine) == HEAD
     assert {"auth_sessions", "refresh_credentials", "attendance_sync_receipts", "work_sites",
-            "site_memberships", "attendance_sync_events"} <= tables(engine)
+            "site_memberships", "attendance_sync_events", "research_drafts"} <= tables(engine)
 
 
 def test_upgrade_from_main_state_keeps_existing_rows(scratch):

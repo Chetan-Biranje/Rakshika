@@ -18,7 +18,7 @@
     </header>
     <p class="muted">Entries stay in this browser session until you save them to your account.</p>
     <nav class="research-nav" aria-label="Research workflow">
-      <a href="#project">Project</a><a href="#sources">Sources</a><a href="#evidence">Evidence</a><a href="#findings">Findings</a><a href="#report">Report</a>
+      <a href="#project">Project</a><a href="#sources">Sources</a><a href="#evidence">Evidence</a><a href="#findings">Findings</a><a href="#raksha">Raksha AI</a><a href="#report">Report</a>
     </nav>
     <section id="project">
       <h2>Project</h2>
@@ -66,6 +66,17 @@
         <button>Add finding</button>
       </form>
       <ol id="finding-list"></ol>
+    </section>
+    <section id="raksha">
+      <h2>Raksha AI</h2>
+      <form id="review-form">
+        <label class="field">Question<input name="question" required maxlength="2000"></label>
+        <label class="field">Notes to review<textarea name="evidence" rows="6" required maxlength="12000"></textarea></label>
+        <p class="muted">Only the question and notes above are sent to OpenAI for this review. Use notes you are authorized to share.</p>
+        <button type="submit">Review with Raksha AI</button>
+      </form>
+      <p id="review-status" role="status"></p>
+      <label class="field">Review<textarea id="review-output" rows="8" readonly></textarea></label>
     </section>
     <section id="report">
       <h2>Report</h2>

@@ -1,10 +1,10 @@
 {
-  "name": "Universal-OS",
-  "short_name": "Universal-OS",
-  "start_url": "/",
+  "name": "Rakshika",
+  "short_name": "Rakshika",
+  "start_url": "/research.html",
   "display": "standalone",
   "background_color": "#0b1120",
   "theme_color": "#111827",
-  "description": "Modular workspace platform console",
+  "description": "A workspace for researchers",
   "icons": []
 }

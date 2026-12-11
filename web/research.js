@@ -1,0 +1,161 @@
+"use strict";
+
+const el = (id) => document.getElementById(id);
+const key = "rakshika-research-prototype-v1";
+const empty = () => ({question: "", sources: [], evidence: [], findings: []});
+
+function initialProject() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key));
+    if (saved && typeof saved.question === "string" &&
+        ["sources", "evidence", "findings"].every((name) => Array.isArray(saved[name]))) {
+      return saved;
+    }
+  } catch {
+    el("status").textContent = "Could not restore the previous session.";
+  }
+  return empty();
+}
+
+const project = initialProject();
+
+function renderList(id, rows, label) {
+  el(id).replaceChildren(...rows.map((row) => {
+    const item = document.createElement("li");
+    item.textContent = label(row);
+    return item;
+  }));
+}
+
+function renderOptions(id, rows, label) {
+  const select = el(id);
+  const previous = select.value;
+  select.replaceChildren(new Option("Choose an item", ""), ...rows.map((row, index) =>
+    new Option(label(row), String(index))));
+  if ([...select.options].some((option) => option.value === previous)) select.value = previous;
+}
+
+const line = (value) => String(value).replace(/\s+/g, " ").trim();
+const escapeMarkdown = (value) => line(value).replace(/[\\`*_{}\[\]<>#|~]/g, "\\$&");
+
+function markdown() {
+  const rows = (items, formatter) => items.length ? items.map(formatter).join("\n") : "None recorded.";
+  return [
+    "# Rakshika research report",
+    "## Research question\n\n" + (escapeMarkdown(project.question) || "No question recorded."),
+    "## Sources\n\n" + rows(project.sources, (item, index) =>
+      "- S" + (index + 1) + " · " + escapeMarkdown(item.title) + " — " + item.url),
+    "## Evidence\n\n" + rows(project.evidence, (item, index) =>
+      "- E" + (index + 1) + " · " + escapeMarkdown(item.note) + " (source S" + (item.source + 1) + ")"),
+    "## Findings\n\n" + rows(project.findings, (item, index) =>
+      "- F" + (index + 1) + " · " + escapeMarkdown(item.note) + " (evidence E" + (item.evidence + 1) + ")"),
+  ].join("\n\n") + "\n";
+}
+
+function render() {
+  const sourceLabel = (row) => row.title;
+  const noteLabel = (row) => row.note;
+  renderList("source-list", project.sources, (row) => row.title + " — " + row.url);
+  renderList("evidence-list", project.evidence, (row) => row.note + " — " + project.sources[row.source].title);
+  renderList("finding-list", project.findings, (row) => row.note + " — " + project.evidence[row.evidence].note);
+  renderOptions("evidence-source", project.sources, sourceLabel);
+  renderOptions("finding-evidence", project.evidence, noteLabel);
+  el("preview").value = markdown();
+}
+
+function save() {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(project));
+  } catch {
+    el("status").textContent = "Session storage is unavailable. Export your current report to keep a copy.";
+  }
+  render();
+}
+
+function addRow(formId, collection, read) {
+  el(formId).addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    try {
+      project[collection].push(read(new FormData(form)));
+      form.reset();
+      el("status").textContent = "Added to the research report.";
+      save();
+    } catch (error) {
+      el("status").textContent = error.message;
+    }
+  });
+}
+
+function requiredText(fields, name) {
+  const value = fields.get(name).trim();
+  if (!value) throw new Error("Enter a value before adding the item.");
+  return value;
+}
+
+addRow("source-form", "sources", (fields) => {
+  const url = new URL(requiredText(fields, "url"));
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("Use a public HTTP or HTTPS source URL without credentials.");
+  }
+  return {title: requiredText(fields, "title"), url: url.href};
+});
+addRow("evidence-form", "evidence", (fields) =>
+  ({source: Number(fields.get("source")), note: requiredText(fields, "note")}));
+addRow("finding-form", "findings", (fields) =>
+  ({evidence: Number(fields.get("evidence")), note: requiredText(fields, "note")}));
+
+el("load-demo").addEventListener("click", () => {
+  if (project.question || project.sources.length || project.evidence.length || project.findings.length) {
+    el("status").textContent = "The example loads only into a blank session.";
+    return;
+  }
+  project.question = "Does a denied cross-organization rename leave the project unchanged?";
+  project.sources.push({
+    title: "API authorization demo and regression tests",
+    url: "https://github.com/Chetan-Biranje/Chetan-Biranje/tree/main/research/api-authorization-demo",
+  });
+  project.evidence.push({
+    source: 0,
+    note: "All three unit test methods passed in the Python 3.12 verification of commit 9fdf146. The permission matrix checks twelve role and action combinations and reads persisted state.",
+  });
+  project.findings.push({
+    evidence: 0,
+    note: "In the synthetic demo, a denied cross-organization rename did not change the stored project name.",
+  });
+  el("question").value = project.question;
+  save();
+});
+
+el("question").value = project.question;
+el("question").addEventListener("input", (event) => {
+  project.question = event.target.value;
+  save();
+});
+
+el("export").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([markdown()], {type: "text/markdown;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "rakshika-research-report.md";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+el("cite").addEventListener("click", () => {
+  el("citation-text").value = "Biranje, C. (n.d.). Rakshika (prototype 0.2.0) [Computer software]. https://github.com/Chetan-Biranje/Universal-OS";
+  el("citation-status").textContent = "";
+  el("citation").showModal();
+});
+
+el("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(el("citation-text").value);
+    el("citation-status").textContent = "Citation copied.";
+  } catch {
+    el("citation-text").select();
+    el("citation-status").textContent = "Copy the selected citation text.";
+  }
+});
+
+render();

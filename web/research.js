@@ -74,6 +74,9 @@ function render() {
   renderOptions("evidence-source", project.sources, sourceLabel);
   renderOptions("finding-evidence", project.evidence, noteLabel);
   el("preview").value = markdown();
+  for (const collection of ["sources", "evidence", "findings"]) {
+    el("activity-" + collection).value = project[collection].length;
+  }
 }
 
 function save() {
@@ -327,3 +330,21 @@ reviewForm.addEventListener("submit", async (event) => {
     button.disabled = false;
   }
 });
+
+function showWorkspaceView() {
+  const target = location.hash.slice(1);
+  const view = ["raksha", "activity"].includes(target) ? target : "workspace";
+  document.querySelectorAll("[data-view]").forEach((panel) => {
+    panel.hidden = panel.id !== view;
+  });
+  document.querySelectorAll(".workspace-tabs a").forEach((link) => {
+    if (link.hash === "#" + view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  const section = document.getElementById(target);
+  if (section && target !== view) section.scrollIntoView({block: "start"});
+  else if (target === view) window.scrollTo(0, 0);
+}
+
+window.addEventListener("hashchange", showWorkspaceView);
+showWorkspaceView();

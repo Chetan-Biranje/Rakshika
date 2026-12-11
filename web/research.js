@@ -348,3 +348,26 @@ function showWorkspaceView() {
 
 window.addEventListener("hashchange", showWorkspaceView);
 showWorkspaceView();
+
+
+const researchMenu = el("research-menu");
+const menuButton = el("open-research-menu");
+
+menuButton.addEventListener("click", () => {
+  researchMenu.showModal();
+  menuButton.setAttribute("aria-expanded", "true");
+});
+
+researchMenu.addEventListener("close", () => {
+  menuButton.setAttribute("aria-expanded", "false");
+});
+
+researchMenu.querySelectorAll('a[href^="#"]').forEach((link) => {
+  link.addEventListener("click", (event) => {
+    researchMenu.close();
+    if (location.hash === link.hash) {
+      event.preventDefault();
+      showWorkspaceView();
+    }
+  });
+});

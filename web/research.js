@@ -293,6 +293,50 @@ loadDraft.addEventListener("click", () => syncDraft("GET"));
 saveDraft.addEventListener("click", () => syncDraft("PUT"));
 
 const reviewForm = el("review-form");
+const reviewQuestion = reviewForm.elements.namedItem("question");
+const reviewEvidence = reviewForm.elements.namedItem("evidence");
+const startReview = el("start-review");
+
+startReview.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const question = new FormData(startReview).get("question").trim();
+  if (!question) {
+    el("start-status").textContent = "Enter a research question to continue.";
+    return;
+  }
+  el("start-status").textContent = "";
+  reviewQuestion.value = question;
+  location.hash = "raksha";
+  showWorkspaceView();
+  reviewEvidence.focus();
+});
+
+el("use-review-question").addEventListener("click", () => {
+  const question = reviewQuestion.value.trim();
+  if (!question) {
+    el("review-status").textContent = "Enter a question before adding it to your draft.";
+    return;
+  }
+  if (project.question && question !== project.question &&
+      !window.confirm("Replace the current draft question?")) return;
+  project.question = question;
+  el("question").value = question;
+  save();
+  el("status").textContent = "Question added to your draft. Save to account to open it on another device.";
+  location.hash = "project";
+});
+
+function appendReviewMessage(author, content) {
+  const item = document.createElement("article");
+  const label = document.createElement("strong");
+  const text = document.createElement("p");
+  item.className = author === "You" ? "review-message from-researcher" : "review-message";
+  label.textContent = author;
+  text.textContent = content;
+  item.append(label, text);
+  el("review-conversation").append(item);
+}
+
 reviewForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const token = sessionStorage.getItem("uos_access_token");
@@ -309,9 +353,7 @@ reviewForm.addEventListener("submit", async (event) => {
     return;
   }
   const button = reviewForm.querySelector("button");
-  const output = el("review-output");
   button.disabled = true;
-  output.value = "";
   status.textContent = "Reviewing notes…";
   try {
     const response = await fetch(apiOrigin + "/api/v1/research/review", {
@@ -322,7 +364,9 @@ reviewForm.addEventListener("submit", async (event) => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Review failed.");
-    output.value = data.review;
+    if (typeof data.review !== "string" || !data.review.trim()) throw new Error("No review was returned.");
+    appendReviewMessage("You", question);
+    appendReviewMessage("Raksha AI", data.review);
     status.textContent = "Review ready. Check suggested findings against the original evidence.";
   } catch (error) {
     status.textContent = error.message;
@@ -333,7 +377,7 @@ reviewForm.addEventListener("submit", async (event) => {
 
 function showWorkspaceView() {
   const target = location.hash.slice(1);
-  const view = ["raksha", "activity"].includes(target) ? target : "workspace";
+  const view = ["home", "raksha", "activity"].includes(target) ? target : target ? "workspace" : "home";
   document.querySelectorAll("[data-view]").forEach((panel) => {
     panel.hidden = panel.id !== view;
   });

@@ -126,3 +126,12 @@
 @media (max-width: 24rem) {
   .research-header { flex-wrap: wrap; gap: .55rem; }
 }
+
+.research-home { display: grid; align-content: center; min-height: min(34rem, 68svh); }
+.research-composer { margin-inline: .5rem; padding: .9rem; background: #f1e8fa; border-radius: 1.15rem; }
+.research-composer .field { margin-top: 0; }
+.research-composer [role="status"]:empty, .review-conversation:empty { display: none; }
+.review-conversation { display: grid; gap: .65rem; margin-bottom: 1.25rem; }
+.review-message { width: fit-content; max-width: min(100%, 42rem); padding: .7rem 1rem; border-radius: .9rem; background: #f4edf8; }
+.review-message.from-researcher { justify-self: end; background: #e9e0fa; }
+.review-message p { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

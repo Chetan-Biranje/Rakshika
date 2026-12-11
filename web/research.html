@@ -18,11 +18,22 @@
                 aria-controls="research-menu" aria-haspopup="dialog" aria-expanded="false">
           <span aria-hidden="true">☰</span> Menu
         </button>
-        <a class="rakshika-brand" href="#workspace"><span aria-hidden="true">◆</span> Rakshika</a>
+        <a class="rakshika-brand" href="#home"><span aria-hidden="true">◆</span> Rakshika</a>
       </div>
       <button id="cite" type="button">Cite Rakshika</button>
     </header>
-    <div id="workspace" data-view>
+    <div id="home" class="research-home" data-view>
+      <div class="view-heading">
+        <div><h1>Start your research</h1><p>Bring a question to Raksha AI and review it with your evidence.</p></div>
+        <span class="view-icon" aria-hidden="true">✦</span>
+      </div>
+      <form id="start-review" class="research-composer">
+        <label class="field">Research question<textarea name="question" rows="2" required maxlength="2000" placeholder="What are you investigating?"></textarea></label>
+        <button type="submit">Continue to Raksha AI</button>
+        <p id="start-status" role="status"></p>
+      </form>
+    </div>
+    <div id="workspace" data-view hidden>
       <div class="view-heading">
         <div><h1>Workspace</h1><p>Collect sources, organize evidence, and write your findings.</p></div>
         <span class="view-icon" aria-hidden="true">🌱</span>
@@ -90,6 +101,7 @@
     <div id="raksha" data-view hidden>
       <div class="view-heading"><div><h1>Raksha AI</h1><p>Review your research notes and find gaps in the evidence.</p></div><span class="view-icon" aria-hidden="true">🦉</span></div>
       <section aria-label="Research review">
+      <div id="review-conversation" class="review-conversation" role="log" aria-label="Research conversation"></div>
       <form id="review-form">
         <label class="field">Question<input name="question" required maxlength="2000"></label>
         <label class="field">Notes to review<textarea name="evidence" rows="6" required maxlength="12000"></textarea></label>
@@ -97,7 +109,7 @@
         <button type="submit">Review with Raksha AI</button>
       </form>
       <p id="review-status" role="status"></p>
-      <label class="field">Review<textarea id="review-output" rows="8" readonly></textarea></label>
+      <button id="use-review-question" type="button">Use question in draft</button>
       </section>
     </div>
     <div id="activity" data-view hidden>
@@ -113,9 +125,9 @@
       </section>
     </div>
     <nav class="workspace-tabs" aria-label="Main navigation">
-      <a href="#workspace" aria-current="page"><span aria-hidden="true">⌂</span>Workspace</a>
+      <a href="#home" aria-current="page"><span aria-hidden="true">⌂</span>Home</a>
       <a href="#raksha"><span aria-hidden="true">✧</span>Raksha AI</a>
-      <a href="#activity"><span aria-hidden="true">▤</span>Activity</a>
+      <a href="#workspace"><span aria-hidden="true">▤</span>More</a>
     </nav>
     <dialog id="research-menu" aria-labelledby="research-menu-title">
       <div class="research-menu-heading">
@@ -123,7 +135,9 @@
         <form method="dialog"><button type="submit" autofocus>Close</button></form>
       </div>
       <nav aria-label="Workspace shortcuts">
+        <a href="#home">New research</a>
         <a href="#project">Saved draft</a>
+        <a href="#activity">Activity</a>
         <a href="#report">Report</a>
         <a href="/">Workspace console</a>
       </nav>

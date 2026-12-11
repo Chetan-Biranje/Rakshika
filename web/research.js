@@ -288,3 +288,42 @@ async function syncDraft(method) {
 
 loadDraft.addEventListener("click", () => syncDraft("GET"));
 saveDraft.addEventListener("click", () => syncDraft("PUT"));
+
+const reviewForm = el("review-form");
+reviewForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const token = sessionStorage.getItem("uos_access_token");
+  const status = el("review-status");
+  if (!token) {
+    status.textContent = "Sign in through the workspace console first.";
+    return;
+  }
+  const fields = new FormData(reviewForm);
+  const question = fields.get("question").trim();
+  const evidence = fields.get("evidence").trim();
+  if (!question || !evidence) {
+    status.textContent = "Enter a question and the notes you want to send.";
+    return;
+  }
+  const button = reviewForm.querySelector("button");
+  const output = el("review-output");
+  button.disabled = true;
+  output.value = "";
+  status.textContent = "Reviewing notes…";
+  try {
+    const response = await fetch(apiOrigin + "/api/v1/research/review", {
+      method: "POST",
+      headers: {"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+      body: JSON.stringify({question, evidence}),
+      cache: "no-store",
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Review failed.");
+    output.value = data.review;
+    status.textContent = "Review ready. Check suggested findings against the original evidence.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});

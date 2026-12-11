@@ -1,4 +1,4 @@
-const CACHE = "universal-os-shell-v27";
+const CACHE = "universal-os-shell-v28";
 const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/offline-vault.js", "/manifest.webmanifest", "/research.html", "/research.css", "/research.js", "/research-icons.webp"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(path => new Request(new URL(path, self.location.origin), {credentials: "omit", cache: "reload", redirect: "error"})))).then(() => self.skipWaiting()));

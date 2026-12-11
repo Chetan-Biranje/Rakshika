@@ -13,7 +13,13 @@
 <body class="rakshika-page">
   <main class="research-shell">
     <header class="research-header">
-      <a class="rakshika-brand" href="#workspace"><span aria-hidden="true">◆</span> Rakshika</a>
+      <div class="research-brand-group">
+        <button class="research-menu-toggle" id="open-research-menu" type="button"
+                aria-controls="research-menu" aria-haspopup="dialog" aria-expanded="false">
+          <span aria-hidden="true">☰</span> Menu
+        </button>
+        <a class="rakshika-brand" href="#workspace"><span aria-hidden="true">◆</span> Rakshika</a>
+      </div>
       <button id="cite" type="button">Cite Rakshika</button>
     </header>
     <div id="workspace" data-view>
@@ -111,6 +117,17 @@
       <a href="#raksha"><span aria-hidden="true">✧</span>Raksha AI</a>
       <a href="#activity"><span aria-hidden="true">▤</span>Activity</a>
     </nav>
+    <dialog id="research-menu" aria-labelledby="research-menu-title">
+      <div class="research-menu-heading">
+        <h2 id="research-menu-title">Workspace shortcuts</h2>
+        <form method="dialog"><button type="submit" autofocus>Close</button></form>
+      </div>
+      <nav aria-label="Workspace shortcuts">
+        <a href="#project">Saved draft</a>
+        <a href="#report">Report</a>
+        <a href="/">Workspace console</a>
+      </nav>
+    </dialog>
     <dialog id="citation">
       <h2>Cite Rakshika</h2>
       <label class="field">Software citation<textarea id="citation-text" rows="5" readonly></textarea></label>

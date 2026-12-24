@@ -2554,13 +2554,6 @@ function wireEvents() {
         throw new Error(msg);
       }
       saveTokens(data.access_token, data.refresh_token);
-      const chosenField = ($("reg-field")?.value || "").trim();
-      if (chosenField.length >= 2) {
-        const key = `rakshika_focus_subject_${email.toLowerCase()}`;
-        const tkey = `rakshika_recent_topics_${email.toLowerCase()}`;
-        localStorage.setItem(key, chosenField);
-        localStorage.setItem(tkey, JSON.stringify([chosenField]));
-      }
       await enterApp();
       showToast("Welcome to Rakshika! Your private research workspace is ready.");
     } catch (err) {

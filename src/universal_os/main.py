@@ -79,7 +79,11 @@ def create_app() -> FastAPI:
             with get_engine().connect() as connection:
                 connection.execute(text("SELECT 1"))
             database = "ok"
-        except SQLAlchemyError:
+        except SQLAlchemyError as exc:
+            from universal_os.core.audit import redact_string
+            cause = exc.__cause__ or exc
+            msg = redact_string(str(cause)).split("\n", 1)[0][:240]
+            logging.getLogger(__name__).warning("Readiness DB check failed (%s): %s", type(cause).__name__, msg)
             database = "unavailable"
         ready = database == "ok"
         payload = {"status": "ok" if ready else "degraded", "checks": {"http": "ok", "database": database, "queue": "not_configured", "identity_provider": "local_database"}, "production_ready": False}

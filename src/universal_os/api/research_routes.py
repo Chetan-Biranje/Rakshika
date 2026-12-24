@@ -1116,6 +1116,7 @@ def update_paper(
 def export_paper(
     paper_id: str,
     fmt: Literal["markdown", "latex", "overleaf_zip"] = Query("markdown", alias="format"),
+    style: Literal["plain", "ieee", "acm", "apa"] = Query("plain"),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ) -> Response:
@@ -1150,9 +1151,15 @@ def export_paper(
         body = "\n\n".join(s for s in sections if s) + "\n"
         return Response(content=body, media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{paper.id}.md"'})
 
-    # Overleaf-compatible LaTeX export
+    # Overleaf-compatible LaTeX export with conference/journal templates
+    doc_class_map = {
+        "plain": r"\documentclass[11pt]{article}",
+        "ieee": r"\documentclass[conference]{IEEEtran}",
+        "acm": r"\documentclass[sigconf]{acmart}",
+        "apa": r"\documentclass[man]{apa7}",
+    }
     lines = [
-        r"\documentclass[11pt]{article}",
+        doc_class_map[style],
         r"\usepackage[utf8]{inputenc}",
         r"\usepackage{hyperref}",
         f"\\title{{{_latex_escape(paper.title)}}}",

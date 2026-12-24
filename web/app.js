@@ -11,7 +11,32 @@ const state = {
   projectsCache: [],
   rakshaMessages: [],
   focusSubject: localStorage.getItem("rakshika_focus_subject") || "Cybersecurity",
+  feedSource: localStorage.getItem("rakshika_feed_source") || "all",
+  pendingRakshaPrompt: "",
 };
+
+function chatStorageKey() {
+  const email = (state.user?.email || "anon").toLowerCase();
+  return `rakshika_chat_${email}`;
+}
+
+function loadSavedChats() {
+  try {
+    const raw = localStorage.getItem(chatStorageKey());
+    const parsed = raw ? JSON.parse(raw) : [];
+    state.rakshaMessages = Array.isArray(parsed) ? parsed.slice(-40) : [];
+  } catch {
+    state.rakshaMessages = [];
+  }
+}
+
+function persistChats() {
+  try {
+    localStorage.setItem(chatStorageKey(), JSON.stringify((state.rakshaMessages || []).slice(-40)));
+  } catch {
+    /* ignore quota errors */
+  }
+}
 
 let deferredInstallPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
@@ -345,17 +370,37 @@ async function loadHome() {
     selectSubject(customInput.value);
   });
 
-  picker.append(head, chips, customForm);
+  const srcRow = node("div", "subject-chips");
+  srcRow.style.marginTop = "2px";
+  for (const [val, label] of [
+    ["all", "Both (arXiv + OpenAlex)"],
+    ["arxiv", "arXiv Preprints"],
+    ["openalex", "OpenAlex Peer-Reviewed"],
+  ]) {
+    const sChip = node("button", `subject-chip${state.feedSource === val ? " active" : ""}`, label);
+    sChip.type = "button";
+    sChip.dataset.src = val;
+    sChip.addEventListener("click", () => {
+      state.feedSource = val;
+      localStorage.setItem("rakshika_feed_source", val);
+      srcRow.querySelectorAll(".subject-chip").forEach((b) => b.classList.toggle("active", b.dataset.src === val));
+      loadFeed(state.focusSubject);
+    });
+    srcRow.append(sChip);
+  }
+
+  picker.append(head, chips, srcRow, customForm);
   content.append(picker, statsHost, feedHost, wsHost);
 
   async function loadFeed(topic) {
+    const srcLabel = state.feedSource === "openalex" ? "OpenAlex" : state.feedSource === "all" ? "arXiv + OpenAlex" : "arXiv";
     feedHost.replaceChildren(
-      node("h2", "", `Latest Research on ${topic} (arXiv)`),
-      node("p", "muted", "Fetching real preprints from arXiv…"),
+      node("h2", "", `Latest Research on ${topic} (${srcLabel})`),
+      node("p", "muted", `Fetching real papers from ${srcLabel}…`),
     );
     try {
-      const res = await api(`/api/v1/research/feed?topic=${encodeURIComponent(topic)}&limit=8`);
-      feedHost.replaceChildren(node("h2", "", `Latest Research on ${topic} (arXiv)`));
+      const res = await api(`/api/v1/research/feed?topic=${encodeURIComponent(topic)}&source=${encodeURIComponent(state.feedSource)}&limit=8`);
+      feedHost.replaceChildren(node("h2", "", `Latest Research on ${topic} (${srcLabel})`));
       if (!res.items?.length) {
         feedHost.append(empty(res.message || `No recent arXiv preprints found for '${topic}'.`));
         return;
@@ -1014,9 +1059,13 @@ async function loadAi() {
     node("small", "", "Source-grounded AI · Zero fake citations"),
   );
   identity.append(idText);
+  const headActs = node("div", "actions");
+  const newChatBtn = node("button", "secondary", "New Chat");
+  newChatBtn.type = "button";
   const cfgToggle = node("button", "secondary", "Model & API Key");
   cfgToggle.type = "button";
-  headCard.append(identity, cfgToggle);
+  headActs.append(newChatBtn, cfgToggle);
+  headCard.append(identity, headActs);
   shell.append(headCard);
 
   // Clean BYOK Multi-Provider Selector (Gemini, ChatGPT, Claude, DeepSeek, Groq, OpenRouter, Local RAG)
@@ -1230,6 +1279,13 @@ async function loadAi() {
     }
     stream.scrollTop = stream.scrollHeight;
   }
+  loadSavedChats();
+  newChatBtn.addEventListener("click", () => {
+    state.rakshaMessages = [];
+    persistChats();
+    renderStream();
+    showToast("Started a new Raksha chat.");
+  });
   renderStream();
 
   // Floating composer
@@ -1248,6 +1304,7 @@ async function loadAi() {
     if (!question) return;
     composerInput.value = "";
     state.rakshaMessages.push({ role: "user", text: question });
+    persistChats();
     renderStream();
     sendBtn.disabled = true;
     sendBtn.textContent = "…";
@@ -1282,9 +1339,15 @@ async function loadAi() {
     } finally {
       sendBtn.disabled = false;
       sendBtn.textContent = "Send";
+      persistChats();
       renderStream();
     }
   });
+  if (state.pendingRakshaPrompt) {
+    composerInput.value = state.pendingRakshaPrompt;
+    state.pendingRakshaPrompt = "";
+    composerInput.focus();
+  }
 
   // Collapsible provider config & runs panel
   const advancedWrap = node("div", "hidden");
@@ -1947,12 +2010,33 @@ async function loadPapers() {
           showToast(`Read-only link created (copied): ${fullUrl}`);
         } catch (err) { showToast(err.message, true); }
       });
+      const zipStyleSel = node("select");
+      zipStyleSel.style.width = "auto";
+      zipStyleSel.style.padding = "5px 8px";
+      zipStyleSel.setAttribute("aria-label", "LaTeX template style");
+      for (const [val, lbl] of [
+        ["plain", "Standard"],
+        ["ieee", "IEEE"],
+        ["acm", "ACM"],
+        ["apa", "APA"],
+      ]) {
+        const opt = node("option", "", lbl);
+        opt.value = val;
+        zipStyleSel.append(opt);
+      }
       const zipBtn = node("button", "secondary", "Overleaf (.zip)");
-      zipBtn.addEventListener("click", () => downloadFile(`/api/v1/research/papers/${p.id}/export?format=overleaf_zip`, `rakshika-overleaf-${p.id}.zip`).catch((e) => showToast(e.message, true)));
+      zipBtn.addEventListener("click", () => {
+        const st = zipStyleSel.value;
+        downloadFile(`/api/v1/research/papers/${p.id}/export?format=overleaf_zip&style=${st}`, `rakshika-${st}-${p.id}.zip`).catch((e) => showToast(e.message, true));
+      });
       const md = node("button", "secondary", "Markdown (.md)");
       md.addEventListener("click", () => downloadFile(`/api/v1/research/papers/${p.id}/export?format=markdown`, `${p.id}.md`).catch((e) => showToast(e.message, true)));
       const tex = node("button", "secondary", "LaTeX (.tex)");
-      tex.addEventListener("click", () => downloadFile(`/api/v1/research/papers/${p.id}/export?format=latex`, `${p.id}.tex`).catch((e) => showToast(e.message, true)));
+      tex.addEventListener("click", () => {
+        const st = zipStyleSel.value;
+        downloadFile(`/api/v1/research/papers/${p.id}/export?format=latex&style=${st}`, `${p.id}-${st}.tex`).catch((e) => showToast(e.message, true));
+      });
+      actions.append(zipStyleSel);
       const del = node("button", "danger", "Delete");
       del.addEventListener("click", async () => {
         try {
@@ -2027,6 +2111,19 @@ async function loadLibrary() {
       const actions = node("div", "actions");
       const dl = node("button", "secondary", "Download");
       dl.addEventListener("click", () => downloadFile(`/api/v1/shared/documents/${d.id}/download`, d.title).catch((e) => showToast(e.message, true)));
+      const sumBtn = node("button", "primary", "Summarize with Raksha");
+      sumBtn.addEventListener("click", async () => {
+        try {
+          const ext = await api(`/api/v1/shared/documents/${d.id}/extract-text`);
+          if (!ext.text) {
+            showToast("No extractable text found in this file (e.g., scanned PDF or image).", true);
+            return;
+          }
+          state.pendingRakshaPrompt = `Summarize this research file ("${d.title}") with key findings, methodology, and limitations:\n\n${ext.text.slice(0, 1400)}`;
+          await navigate("ai");
+        } catch (err) { showToast(err.message, true); }
+      });
+      actions.append(sumBtn);
       const extBtn = node("button", "secondary", "Extract → Note");
       extBtn.addEventListener("click", async () => {
         try {
@@ -2252,6 +2349,7 @@ function applyTheme(theme) {
 
 async function enterApp() {
   state.user = await api("/api/v1/auth/me");
+  loadSavedChats();
   const avatar = $("avatar-btn");
   if (avatar) {
     const raw = (state.user.display_name || state.user.email || "R").trim();

@@ -20,6 +20,7 @@ from universal_os.core.crypto import decrypt_secret, encrypt_secret, generate_to
 from universal_os.core.errors import AccessDenied, ResourceNotFound
 from universal_os.core.rate_limit import client_ip
 from universal_os.db import get_session
+from universal_os.email_adapter import email_provider_status, send_email
 from universal_os.google_oauth import (
     GOOGLE_AUTH_ENDPOINT,
     GoogleOAuthError,
@@ -683,11 +684,34 @@ def google_oauth_status() -> dict:
     }
 
 
+@router.get("/email/status")
+def get_email_status() -> dict:
+    """Expose whether outbound transactional email (Resend / SMTP) is configured."""
+    return email_provider_status()
+
+
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
-def forgot_password(payload: ForgotPasswordRequest, request: Request) -> dict:
-    """Non-enumerating password reset request endpoint (SMTP delivery not connected)."""
+def forgot_password(payload: ForgotPasswordRequest, request: Request, session: Session = Depends(get_session)) -> dict:
+    """Non-enumerating password reset request endpoint using Resend/SMTP when configured."""
     email = str(payload.email).strip().lower()
     _enforce_rate_limit(request, "forgot_password", email)
+    status_info = email_provider_status()
+    if status_info["configured"]:
+        user = session.scalar(select(User).where(User.email == email, User.is_active.is_(True)))
+        if user is not None:
+            send_email(
+                to_email=user.email,
+                subject="Rakshika Password Reset Request",
+                text_body=(
+                    "A password reset was requested for your Rakshika account.\n\n"
+                    "If you did not request this, you can safely ignore this email.\n"
+                    "Please contact your workspace administrator to complete verification."
+                ),
+            )
+        return {
+            "status": "accepted",
+            "message": "If an active account matches that email, password recovery instructions have been sent.",
+        }
     return {
         "status": "accepted",
         "message": "If an active account matches that email, contact your workspace administrator to reset your password (email delivery is not configured on this server).",

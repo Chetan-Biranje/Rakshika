@@ -1,203 +1,191 @@
+<div align="center">
+
 # Rakshika
 
-Rakshika is a workspace for researchers. The goal is to connect research questions with sources, notes and evidence so readers can trace each conclusion.
+**AI-Powered Research Platform — evidence-first, tenant-isolated, and open source.**
 
-This repository contains the earlier Universal-OS foundation. The module catalog below describes that implementation. It does not imply that every research feature is available.
+Connect research questions with real sources, notes, experiments, datasets, and manuscripts — in one calm, distraction-free workspace.
 
-Rakshika is led by Chetan Biranje. AI coding tools assist with implementation, testing, and documentation.
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Live App](https://img.shields.io/badge/Live-rakshika.chetanbiranje.dev-18181b.svg)](https://rakshika.chetanbiranje.dev/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-16a34a.svg)](CONTRIBUTING.md)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](pyproject.toml)
+[![PWA Ready](https://img.shields.io/badge/PWA-installable-007aff.svg)](web/manifest.webmanifest)
 
-> Development status: Phase 1 foundation and Phase 2 module catalog/tenant entitlements are under development. This is not yet a production-ready operating system or a complete implementation of every listed profession.
+[Live App](https://rakshika.chetanbiranje.dev/) · [Features](#features) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Security](#security) · [Contributing](#open-to-contribute)
 
-## Current foundation
-- FastAPI versioned API and request correlation IDs.
-- SQLAlchemy persistence for tenants, users, roles, permissions and tenant module entitlements.
-- Alembic migrations for identity/RBAC and tenant modules.
-- PostgreSQL configuration and local Docker Compose service.
-- Argon2 password hashing and short-lived signed JWT access tokens.
-- Tenant-scoped login and authenticated profile endpoint.
-- Deny-by-default permission dependency.
-- Canonical profession/workspace catalog with available/planned lifecycle states.
-- Tenant-isolated project and task APIs with organization membership and role checks.
-- Shared customer records, document metadata registry and approval request/decision APIs.
-- Tenant administrator-only module enable/disable API with tenant-scoped storage.
-- Product registry, health checks and automated tests.
+</div>
 
-## Local development
-Requirements: Python 3.11+, Docker Desktop (for PostgreSQL).
+---
 
-```powershell
-py -3.11 -m venv .venv
+## Why Rakshika?
+
+Most research workflows are scattered across PDF folders, spreadsheets, bookmark managers, AI chat tabs, and LaTeX editors — making it hard to trace *which* claim came from *which* source.
+
+Rakshika organizes the entire workflow into **3 clean, non-overlapping sections** (installable on Android, iOS, and Desktop as a PWA):
+
+| Section | Purpose |
+| :--- | :--- |
+| **Home** | **Subject-based Research Feed.** Pick a focus topic (e.g. `Cybersecurity`, `AI Security`, `Machine Learning`, or custom). Pulls real recent preprints from the official **arXiv Atom API** with 1-click **Save to Literature**, plus matching local RAG evidence and workspace stats. |
+| **Raksha** | **Dedicated AI Research Chat & Grounded Q&A.** Answers strictly from your saved literature, notes, and drafts with evidence badges (`source_derived` / `unknown`), citations, 1-click **Save as Note**, quick prompt templates, and optional local/BYO model providers. |
+| **More** | **2×4 Tools Grid + Settings.** Direct access to *Projects, Literature, Notes, Experiments, Datasets, Analysis, Papers, Library*, global **`Ctrl K`** search, PWA app install, full JSON export, theme toggle, MFA, and sessions. |
+
+---
+
+## Features
+
+- **Research Projects & Evidence Tracking** — Organize objectives, research questions, hypotheses, methodology plans, milestones, and decisions per project.
+- **Literature Review & Verified Imports** — Import real bibliographic metadata by **Crossref DOI** or **arXiv ID** (never fabricates citations), compare papers in a matrix, and export **BibTeX** or **RIS**.
+- **Research Notes & Local RAG Search** — Offline 256-dim local embedding search across sources, notes, and manuscripts (`external_calls: false`).
+- **Experiments & Datasets** — Log reproducible experiments (inputs, outputs, environment, SHA-256 hash), compare runs side-by-side, and track dataset checksums/schemas.
+- **Analysis & Visualization** — Live research summary metrics and clean downloadable SVG charts/graphs.
+- **Manuscripts, Overleaf Export & Peer Review** — Split-pane paper editor with `\cite{}` chips, Georgia serif preview, 8-point submission checklist, inline review comment threads, and **Markdown / LaTeX / Overleaf ZIP** exports.
+- **Secure Library Storage** — Upload and inspect research files with magic-byte validation, executable header blocking, and **AES-256-GCM encryption at rest**.
+- **Flexible AI Providers (Free or Paid BYO)** — Works offline with local RAG, or connect **Ollama (free/local)**, **Aelyrix Local**, or any **OpenAI-compatible / paid BYO endpoint** with prompt-injection screening and human approval gating.
+- **Zero Vendor Lock-In** — Download your entire workspace (projects, sources, notes, experiments, datasets, papers, comments) anytime as portable JSON.
+- **Multi-User & Public Signup** — Self-service **`Create Account`** gives every researcher their own completely isolated workspace (`ALLOW_PUBLIC_SIGNUP=true|false`).
+- **Google Sign-In & MFA** — Optional **Google OAuth 2.0 / OIDC (PKCE S256)** and **TOTP Multi-Factor Authentication** with recovery codes.
+- **Installable App (PWA)** — Clean icons, manifest, service worker offline shell, and 1-click **Install Rakshika App** prompt.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["Browser / Installable PWA"] --> N["Nginx (CSP, HSTS, COOP/CORP)"]
+    N --> A["FastAPI Backend"]
+    A --> DB[("PostgreSQL (Tenant-Isolated)")]
+    A --> RAG["Local RAG & Embedding Index"]
+    A --> EXT["arXiv Atom API & Crossref DOI"]
+    A --> AI["Raksha AI Guardrails (Local / BYO)"]
+    A --> S["Encrypted Document Storage (AES-256-GCM)"]
+```
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Python **3.11+**
+- Node.js **20+** (for web verification tests)
+- PostgreSQL (or SQLite for quick local development)
+
+### 1. Clone & install
+```bash
+git clone https://github.com/Chetan-Biranje/Rakshika.git
+cd Rakshika
+python -m venv .venv
+# Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
 python -m pip install -e ".[dev]"
-Copy-Item .env.example .env
 ```
 
-Set a strong local JWT secret and DATABASE_URL in .env. Start PostgreSQL after setting POSTGRES_PASSWORD:
+### 2. Configure environment
+```bash
+cp .env.example .env
+```
+Set a strong `JWT_SECRET_KEY` (at least 32 characters) and your `DATABASE_URL` inside `.env`. **Never commit `.env`.**
 
-```powershell
-$env:POSTGRES_PASSWORD = "use-a-local-development-password"
-docker compose up -d postgres
+### 3. Run migrations & start the API
+```bash
 alembic upgrade head
-```
-
-Bootstrap the first tenant administrator once. Do not commit credentials:
-
-```powershell
-$env:BOOTSTRAP_TENANT_NAME = "Example Organization"
-$env:BOOTSTRAP_TENANT_SLUG = "example-org"
-$env:BOOTSTRAP_ADMIN_EMAIL = "admin@example.com"
-$env:BOOTSTRAP_ADMIN_PASSWORD = "use-a-unique-password-of-at-least-12-characters"
-python -m universal_os.bootstrap_admin
-```
-
-Start the API:
-
-```powershell
 uvicorn universal_os.main:app --reload
 ```
+Open interactive docs in development at `http://127.0.0.1:8000/docs` (automatically disabled along with `/redoc` and `/openapi.json` in production).
 
-OpenAPI documentation: http://127.0.0.1:8000/docs
+### 4. Serve the Web Console (PWA)
+```bash
+python -m http.server 3000 --bind 127.0.0.1 --directory web
+```
+Visit `http://127.0.0.1:3000` and click **Create Account** to spin up your own isolated research workspace.
 
-## Authentication
-Login requires tenant slug, email and password:
-
-```http
-POST /api/v1/auth/login
-Content-Type: application/json
-
-{
-  "tenant_slug": "example-org",
-  "email": "admin@example.com",
-  "password": "your-password"
-}
+### Optional: Run with Docker Compose
+```bash
+docker compose up --build
 ```
 
-Use the returned bearer token with GET /api/v1/auth/me. Access tokens expire after 15 minutes by default.
+---
 
-## Workspace module APIs
-- GET /api/v1/modules — catalog of known workspace modules.
-- GET /api/v1/tenants/me/modules — current tenant's module catalog and entitlements.
-- PUT /api/v1/tenants/me/modules/{module_id} — tenant administrator can enable/disable a module.
+## Environment Variables
 
-Only modules marked available can be enabled. Planned modules remain unavailable until their actual workflows are implemented. Enabling a catalog entitlement does not itself mean a full user interface or profession-specific feature set exists.
+| Variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `DATABASE_URL` | Yes | SQLite (dev) | PostgreSQL connection string in production (`postgresql+psycopg://...`). |
+| `JWT_SECRET_KEY` | Yes | dev placeholder | Minimum 32-character secret for HS256 JWT signing. |
+| `APP_ENV` | No | `development` | Set to `production` to enforce HTTPS/PostgreSQL/secret validation and hide OpenAPI docs. |
+| `ALLOW_PUBLIC_SIGNUP` | No | `true` | Enables self-service `Create Account` (each user gets an isolated tenant). Set `false` to restrict to admin-provisioned accounts. |
+| `DATA_ENCRYPTION_KEY` | Prod recommended | empty | 32+ char key for AES-256-GCM encryption at rest (`UOSENC1:` envelope). |
+| `ALLOWED_ORIGINS` | No | `localhost:3000` | Allowed CORS origins JSON list. |
+| `GOOGLE_CLIENT_ID` | Optional | empty | Google OAuth 2.0 Web Client ID (see [`docs/GOOGLE_OAUTH_SETUP.md`](docs/GOOGLE_OAUTH_SETUP.md)). |
+| `GOOGLE_CLIENT_SECRET` | Optional | empty | Google OAuth 2.0 Client Secret. |
+| `GOOGLE_REDIRECT_URI` | Optional | empty | OAuth callback URL (`https://<domain>/api/v1/auth/google/callback`). |
 
-## Generic workspace APIs
-- GET /api/v1/workspace/projects — list current tenant projects.
-- POST /api/v1/workspace/projects — create a project (requires projects:manage).
-- GET /api/v1/workspace/projects/{project_id} — read a tenant-owned project.
-- PATCH /api/v1/workspace/projects/{project_id} — update a tenant-owned project (requires projects:manage).
-- GET /api/v1/workspace/projects/{project_id}/tasks — list project tasks.
-- POST /api/v1/workspace/projects/{project_id}/tasks — create a task (requires projects:manage).
-- PATCH /api/v1/workspace/tasks/{task_id} — update a tenant-owned task (requires projects:manage).
+---
 
-Every project and task query is scoped to the authenticated tenant. This is a generic work-management foundation, not a complete ERP, CRM or profession-specific application.
+## Security
 
-## Automation API
-- GET /api/v1/automation/node-types — safe declarative node types.
-- GET/POST /api/v1/automation/workflows — tenant-scoped workflow definitions.
-- GET/PATCH /api/v1/automation/workflows/{workflow_id} — inspect/update draft definitions.
-- POST /api/v1/automation/workflows/{workflow_id}/validate — validate graph structure.
-- POST /api/v1/automation/workflows/{workflow_id}/activate — activate a valid workflow.
-- POST /api/v1/automation/workflows/{workflow_id}/archive — archive a workflow.
-- POST /api/v1/automation/workflows/{workflow_id}/runs — idempotently enqueue a run.
-- GET /api/v1/automation/runs — list current tenant runs.
+Security is enforced across every layer:
+- **Strict Tenant Isolation** — Every research table and query is scoped by `tenant_id`. Public registration always creates a brand-new isolated workspace.
+- **Hardened Auth** — Argon2 password hashing, short-lived JWT access tokens, rotating refresh sessions, rate limiting, TOTP MFA, session revocation on deactivation, and fail-closed Google OAuth 2.0 + PKCE `S256`.
+- **Web & API Headers** — `Strict-Transport-Security` (HSTS), `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `server_tokens off`, and `Cache-Control: no-store` on API responses.
+- **AI Prompt-Injection Defense** — Untrusted input delimiting (`<untrusted_input>`), injection screening, human approval gating, and output secret redaction.
+- **Branch Protection** — `main` requires a Pull Request, review approval, and passing CI checks (`test`, `postgres-migrations`, `compose-smoke`, `performance-smoke`).
 
-Workflow definitions are declarative JSON. The current API validates DAG structure and stores idempotent queued run records; it does not execute arbitrary code or claim that a worker, notification provider, webhook dispatcher or AI agent is connected. Those require separately secured adapters and worker deployment.
+Found a vulnerability? Please read **[SECURITY.md](SECURITY.md)** before reporting it publicly.
 
-## Shared business primitives
-- GET/POST /api/v1/shared/customers — tenant-scoped customer records.
-- GET/POST /api/v1/shared/documents — document metadata registry only; actual binary storage is not connected yet.
-- GET/POST /api/v1/shared/approvals — create and list approval requests.
-- POST /api/v1/shared/approvals/{approval_id}/decision — authorized one-time approve/reject decision.
+---
 
-These are common data primitives. They do not yet implement complete CRM, document-management or enterprise approval products.
-
-## Main endpoints
-- GET /health/live — process liveness.
-- GET /health/ready — database connectivity and dependency status.
-- GET /api/v1/platform — platform metadata.
-- GET /api/v1/products — product catalog.
-- POST /api/v1/auth/login — tenant-scoped login.
-- GET /api/v1/auth/me — authenticated profile.
-
-## Tests and migrations
-```powershell
-ruff check .
-alembic upgrade head
-pytest
-```
-
-## Client applications
-
-### Web console / PWA
-The `web/` directory contains a responsive browser console for sign-in, workspace modules, projects/tasks, automation definitions and approvals. It can be served locally:
-
-```powershell
-py -m http.server 3000 --directory web
-```
-
-Run the API separately on port 8000. The development web console on port 3000 uses `http://127.0.0.1:8000`; deployed builds use same-origin API routing, so configure a reverse proxy from `/api` and `/health` to the API service. Serve over HTTPS for installable PWA behaviour. The browser client keeps its short-lived access token in session storage, not local storage. This is a starter console, not a complete production design system.
-
-### Python SDK and CLI
-
-```powershell
-python -m pip install -e ".[dev]"
-uos --url http://127.0.0.1:8000 login --tenant example-org --email admin@example.com
-$env:UNIVERSAL_OS_TOKEN = "<short-lived-access-token>"
-uos me
-uos modules
-uos projects
-uos create-project --name "Website launch"
-uos runs
-```
-
-The SDK is available as `universal_os.sdk.UniversalOSClient`. Set `UNIVERSAL_OS_URL` and `UNIVERSAL_OS_TOKEN` in the client environment. Access tokens are short-lived; do not commit them or put them in shell history.
-
-### MCP server (optional)
-Install `python -m pip install -e ".[mcp]"`, then configure `UNIVERSAL_OS_URL` and `UNIVERSAL_OS_TOKEN` in the MCP host environment and launch `uos-mcp`. The server exposes read-oriented profile, workspace, project and workflow-run tools. It does not expose arbitrary code, SQL or shell execution.
-
-### Native Android and desktop
-The PWA can be installed from a supported browser. Signed native Android APK and Windows/macOS/Linux desktop packages are not yet built. Native packaging, secure OS credential storage, push notifications, code signing and device-specific QA remain pending.
-
-## Plans and subscription lifecycle
-
-The API publishes the configured INR price catalogue:
-- Open Source: ₹0.
-- Premium: ₹1,499/year.
-- Business: ₹4,999/year.
-- Enterprise: ₹12,499/year.
-
-The trial endpoint creates one 30-day Enterprise trial by default; an administrator may select Premium or Business instead. A tenant can only start one trial/subscription record through this initial API.
-
-- GET /api/v1/billing/plans — public plan catalogue.
-- GET /api/v1/billing/subscription — current tenant subscription.
-- POST /api/v1/billing/trial — start a 30-day trial (requires billing:manage).
-- POST /api/v1/billing/subscription/cancel — cancel local subscription state (requires billing:manage).
-- GET /api/v1/billing/audit — tenant-scoped audit events (requires audit:read).
-
-This is subscription-state management only. No payment gateway, invoice/tax calculation, recurring payment, payment webhook, plan entitlement enforcement or commercial activation is connected yet. A subscription row must not be interpreted as proof of payment. The audit endpoint currently records billing lifecycle events; a full immutable security audit pipeline is still pending.
-
-## Docker deployment
-
-A single-host Docker Compose stack is provided for PostgreSQL, the API and the web console.
+## Verification & Tests
 
 ```bash
-cp .env.production.example .env
-# Generate URL-safe hexadecimal secrets; do not use the placeholders.
-openssl rand -hex 32
-openssl rand -hex 32
-# Put the first value in POSTGRES_PASSWORD and the second in JWT_SECRET_KEY in .env.
-docker compose build
-docker compose up -d postgres
-docker compose run --rm api alembic upgrade head
-docker compose up -d api web
+# Python lint & security scan
+ruff check src tests
+bandit -r src -ll -q
+
+# Automated backend tests
+pytest tests/test_public_register.py tests/test_rakshika_feed.py tests/test_rakshika_research.py tests/test_rakshika_power_features.py tests/test_google_oauth.py tests/test_security_ai_storage_hardening.py -v
+
+# Frontend syntax & offline cache/vault tests
+node --check web/app.js
+node --test tests/web-cache.test.cjs tests/web-offline-vault.test.cjs
 ```
 
-Open the web console at http://localhost:8080 for local verification. For production, put a TLS reverse proxy in front, restrict port 8080 to that proxy, use a secret manager, and do not expose PostgreSQL publicly. The Compose deployment is a single-host baseline, not high availability.
+---
 
-See [Production deployment runbook](docs/production-deployment.md), [Security policy](SECURITY.md), and the backup/restore scripts in `scripts/`. Backups must be encrypted and copied off-host. A restore requires explicit confirmation.
+## Open to Contribute
 
-The CI security workflow runs CodeQL, Bandit, pip-audit, Gitleaks and Trivy image scanning. Passing CI is not a penetration-test result or production sign-off.
+Contributions of all kinds are welcome — bug fixes, UI/UX refinements, new export formats, documentation, security reviews, and tests!
 
-## Security and production status
-No credentials or production secrets belong in this repository. Production mode rejects SQLite and the development JWT key. Refresh-token rotation/revocation, MFA, SSO/OIDC, login rate limiting, persisted audit events, production PostgreSQL provisioning, PostgreSQL integration tests, backup/restore drills and independent security review remain outstanding.
+### How to contribute
+1. **Fork** this repository and create a feature branch (`git checkout -b feat/your-idea`).
+2. Keep changes focused, clean, and well-tested (no fabricated data, no hardcoded secrets).
+3. Run the verification commands above before opening a Pull Request.
+4. Open a **Pull Request** against `main` describing *what* changed and *how* you verified it.
+
+### Great places to start
+- Additional citation/export templates (IEEE, ACM, APA)
+- Improved mobile gestures and offline UX for the PWA
+- Accessibility (WCAG AA keyboard/screen-reader) improvements
+- Email adapter integration for password reset verification
+- Additional arXiv/OpenAlex/Semantic Scholar feed filters
+- Native Android/Desktop packaging guides (Capacitor / Tauri)
+
+Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** for full guidelines.
+
+---
+
+## Current Status & Honest Limitations
+
+- Live web app runs on **`https://rakshika.chetanbiranje.dev/`** backed by hosted **PostgreSQL (Supabase)** and **Render**.
+- Installable **PWA** works on Android, iOS, and Desktop browsers. Signed native Android `.apk` and Windows desktop installers are **not** bundled yet (they require separate signing keystores).
+- External email delivery for password recovery and optional paid cloud LLM providers are opt-in adapters configured via environment variables.
+
+---
+
+## License & Credits
+
+Led by **[Chetan Biranje](https://github.com/Chetan-Biranje)**.  
+Licensed under the **[Apache License 2.0](LICENSE)** — see [NOTICE](NOTICE).

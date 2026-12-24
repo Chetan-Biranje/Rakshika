@@ -77,7 +77,70 @@ const TOOL_ITEMS = [
   { page: "library", title: "Library", desc: "Encrypted files", icon: '<path d="M4 4h4v16H4z"/><path d="M10 4h4v16h-4z"/><path d="M16 4l4 1-2 15-4-1z"/>' },
 ];
 
-const SUBJECT_PRESETS = ["Cybersecurity", "AI Security", "Machine Learning", "Cloud Security", "Privacy"];
+const BROAD_DISCIPLINES = [
+  "Artificial Intelligence",
+  "Medicine & Health",
+  "Physics",
+  "Economics",
+  "Cybersecurity",
+  "Climate Science",
+  "Psychology",
+  "Law & Policy",
+];
+
+function userFocusKey() {
+  return `rakshika_focus_subject_${(state.user?.email || "default").toLowerCase()}`;
+}
+
+function userTopicsKey() {
+  return `rakshika_recent_topics_${(state.user?.email || "default").toLowerCase()}`;
+}
+
+function getRecentTopics() {
+  try {
+    const raw = localStorage.getItem(userTopicsKey());
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((t) => typeof t === "string" && t.trim().length >= 2) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberTopic(topic) {
+  const cleaned = (topic || "").trim();
+  if (cleaned.length < 2) return;
+  const existing = getRecentTopics().filter((t) => t.toLowerCase() !== cleaned.toLowerCase());
+  try {
+    localStorage.setItem(userTopicsKey(), JSON.stringify([cleaned, ...existing].slice(0, 8)));
+  } catch {
+    /* ignore */
+  }
+}
+
+function getPersonalizedSuggestions() {
+  const seen = new Set();
+  const out = [];
+  const add = (val) => {
+    const clean = (val || "").trim();
+    if (clean.length < 2) return;
+    const k = clean.toLowerCase();
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(clean);
+  };
+  // 1. Current user's active project domains (highest relevance!)
+  for (const p of state.projectsCache || []) {
+    if (p.domain) add(p.domain);
+  }
+  // 2. Current user's recent searched/selected focus topics
+  for (const t of getRecentTopics()) add(t);
+  // 3. Broad multidisciplinary fallback chips for new users
+  for (const d of BROAD_DISCIPLINES) {
+    if (out.length >= 8) break;
+    add(d);
+  }
+  return out.slice(0, 8);
+}
 
 function renderDrawerRecentProjects() {
   const host = $("drawer-recent-projects");
@@ -349,22 +412,26 @@ async function loadHome() {
       return;
     }
     state.focusSubject = cleaned;
+    localStorage.setItem(userFocusKey(), cleaned);
     localStorage.setItem("rakshika_focus_subject", cleaned);
+    rememberTopic(cleaned);
     customInput.value = cleaned;
     head.lastChild.textContent = `Active subject: ${cleaned}`;
-    chips.querySelectorAll(".subject-chip").forEach((c) => {
-      c.classList.toggle("active", c.dataset.topic.toLowerCase() === cleaned.toLowerCase());
-    });
+    renderSuggestionChips();
     await Promise.all([loadFeed(cleaned), loadWorkspaceMatches(cleaned)]);
   }
 
-  for (const topic of SUBJECT_PRESETS) {
-    const chip = node("button", `subject-chip${topic.toLowerCase() === state.focusSubject.toLowerCase() ? " active" : ""}`, topic);
-    chip.type = "button";
-    chip.dataset.topic = topic;
-    chip.addEventListener("click", () => selectSubject(topic));
-    chips.append(chip);
+  function renderSuggestionChips() {
+    chips.replaceChildren();
+    for (const topic of getPersonalizedSuggestions()) {
+      const chip = node("button", `subject-chip${topic.toLowerCase() === state.focusSubject.toLowerCase() ? " active" : ""}`, topic);
+      chip.type = "button";
+      chip.dataset.topic = topic;
+      chip.addEventListener("click", () => selectSubject(topic));
+      chips.append(chip);
+    }
   }
+  renderSuggestionChips();
   customForm.addEventListener("submit", (e) => {
     e.preventDefault();
     selectSubject(customInput.value);
@@ -2347,6 +2414,9 @@ function applyTheme(theme) {
 
 async function enterApp() {
   state.user = await api("/api/v1/auth/me");
+  const savedFocus = localStorage.getItem(userFocusKey());
+  if (savedFocus) state.focusSubject = savedFocus;
+  else state.focusSubject = "Artificial Intelligence";
   loadSavedChats();
   const avatar = $("avatar-btn");
   if (avatar) {
@@ -2484,6 +2554,13 @@ function wireEvents() {
         throw new Error(msg);
       }
       saveTokens(data.access_token, data.refresh_token);
+      const chosenField = ($("reg-field")?.value || "").trim();
+      if (chosenField.length >= 2) {
+        const key = `rakshika_focus_subject_${email.toLowerCase()}`;
+        const tkey = `rakshika_recent_topics_${email.toLowerCase()}`;
+        localStorage.setItem(key, chosenField);
+        localStorage.setItem(tkey, JSON.stringify([chosenField]));
+      }
       await enterApp();
       showToast("Welcome to Rakshika! Your private research workspace is ready.");
     } catch (err) {

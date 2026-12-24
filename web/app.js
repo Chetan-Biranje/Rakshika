@@ -1042,10 +1042,19 @@ async function loadAi() {
   byokSaveBtn.type = "button";
   const byokClearBtn = node("button", "secondary", "Clear Key");
   byokClearBtn.type = "button";
+  const byokRememberLabel = node("label", "muted");
+  byokRememberLabel.style.display = "inline-flex";
+  byokRememberLabel.style.alignItems = "center";
+  byokRememberLabel.style.gap = "6px";
+  byokRememberLabel.style.margin = "4px 0 8px";
+  const byokRememberCheck = node("input");
+  byokRememberCheck.type = "checkbox";
+  byokRememberCheck.style.width = "auto";
+  byokRememberLabel.append(byokRememberCheck, node("span", "", "Remember key on this personal device (don't ask again)"));
   byokSaveRow.append(byokSaveBtn, byokClearBtn, byokKeyLink);
   const byokFormRow = node("div", "form-row");
   byokFormRow.append(labeledField("AI Provider", byokProvSel), labeledField("Model", byokModelInput));
-  byokPanel.append(byokFormRow, labeledField("API Key (stored only in this tab)", byokKeyInput), byokSaveRow);
+  byokPanel.append(byokFormRow, labeledField("API Key (never saved on server)", byokKeyInput), byokRememberLabel, byokSaveRow);
 
   const byokCatalog = [
     { id: "local_rag", label: "Local RAG (Offline · Free)", default_model: "rakshika-local-rag-v1", requires_key: false, key_url: "" },
@@ -1061,14 +1070,19 @@ async function loadAi() {
     o.value = p.id;
     byokProvSel.append(o);
   }
+  const getByokStore = (key) => sessionStorage.getItem(key) || localStorage.getItem(key) || "";
   function loadByokState() {
-    const prov = sessionStorage.getItem("rakshika_byok_provider") || "local_rag";
+    const prov = getByokStore("rakshika_byok_provider") || "local_rag";
     const meta = byokCatalog.find((p) => p.id === prov) || byokCatalog[0];
     byokProvSel.value = meta.id;
-    byokModelInput.value = sessionStorage.getItem("rakshika_byok_model") || meta.default_model;
-    byokKeyInput.value = sessionStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
+    byokModelInput.value = getByokStore("rakshika_byok_model") || meta.default_model;
+    const savedLocal = localStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
+    const savedSession = sessionStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
+    byokKeyInput.value = savedSession || savedLocal;
+    byokRememberCheck.checked = Boolean(savedLocal);
     byokKeyInput.disabled = !meta.requires_key;
     byokModelInput.disabled = !meta.requires_key;
+    byokRememberCheck.disabled = !meta.requires_key;
     if (meta.key_url) {
       byokKeyLink.href = meta.key_url;
       byokKeyLink.classList.remove("hidden");
@@ -1082,9 +1096,12 @@ async function loadAi() {
   byokProvSel.addEventListener("change", () => {
     const meta = byokCatalog.find((p) => p.id === byokProvSel.value) || byokCatalog[0];
     byokModelInput.value = meta.default_model;
-    byokKeyInput.value = sessionStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
+    const savedLocal = localStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
+    byokKeyInput.value = sessionStorage.getItem(`rakshika_byok_key_${meta.id}`) || savedLocal;
+    byokRememberCheck.checked = Boolean(savedLocal);
     byokKeyInput.disabled = !meta.requires_key;
     byokModelInput.disabled = !meta.requires_key;
+    byokRememberCheck.disabled = !meta.requires_key;
     if (meta.key_url) {
       byokKeyLink.href = meta.key_url;
       byokKeyLink.classList.remove("hidden");
@@ -1098,10 +1115,15 @@ async function loadAi() {
       showToast(`Enter a valid API key for ${meta.label}.`, true);
       return;
     }
-    sessionStorage.setItem("rakshika_byok_provider", meta.id);
-    sessionStorage.setItem("rakshika_byok_model", byokModelInput.value.trim() || meta.default_model);
+    const targetStore = byokRememberCheck.checked ? localStorage : sessionStorage;
+    const otherStore = byokRememberCheck.checked ? sessionStorage : localStorage;
+    targetStore.setItem("rakshika_byok_provider", meta.id);
+    targetStore.setItem("rakshika_byok_model", byokModelInput.value.trim() || meta.default_model);
+    otherStore.removeItem("rakshika_byok_provider");
+    otherStore.removeItem("rakshika_byok_model");
     if (meta.requires_key) {
-      sessionStorage.setItem(`rakshika_byok_key_${meta.id}`, byokKeyInput.value.trim());
+      targetStore.setItem(`rakshika_byok_key_${meta.id}`, byokKeyInput.value.trim());
+      otherStore.removeItem(`rakshika_byok_key_${meta.id}`);
     }
     loadByokState();
     byokPanel.classList.add("hidden");
@@ -1110,10 +1132,13 @@ async function loadAi() {
   byokClearBtn.addEventListener("click", () => {
     const prov = byokProvSel.value;
     sessionStorage.removeItem(`rakshika_byok_key_${prov}`);
-    sessionStorage.setItem("rakshika_byok_provider", "local_rag");
+    localStorage.removeItem(`rakshika_byok_key_${prov}`);
+    sessionStorage.removeItem("rakshika_byok_provider");
+    localStorage.removeItem("rakshika_byok_provider");
     sessionStorage.removeItem("rakshika_byok_model");
+    localStorage.removeItem("rakshika_byok_model");
     loadByokState();
-    showToast("API key cleared from this browser tab.");
+    showToast("API key cleared from this device.");
   });
   loadByokState();
   shell.append(byokPanel);
@@ -1227,9 +1252,9 @@ async function loadAi() {
     sendBtn.disabled = true;
     sendBtn.textContent = "…";
     try {
-      const activeProv = sessionStorage.getItem("rakshika_byok_provider") || "local_rag";
-      const activeModel = sessionStorage.getItem("rakshika_byok_model") || "";
-      const activeKey = sessionStorage.getItem(`rakshika_byok_key_${activeProv}`) || "";
+      const activeProv = getByokStore("rakshika_byok_provider") || "local_rag";
+      const activeModel = getByokStore("rakshika_byok_model") || "";
+      const activeKey = getByokStore(`rakshika_byok_key_${activeProv}`) || "";
       const res = await api("/api/v1/research/chat", {
         method: "POST",
         json: {

@@ -457,7 +457,75 @@ async function loadHome() {
   }
 
   picker.append(head, chips, srcRow, customForm);
-  content.append(picker, statsHost, feedHost, wsHost);
+
+  // Calm Research Focus Timer (Pomodoro 25m / 15m / 5m)
+  const timerCard = node("div", "timer-card");
+  const timerLeft = node("div");
+  const streakKey = `rakshika_pomodoro_done_${(state.user?.email || "default").toLowerCase()}`;
+  const getDoneCount = () => Number(localStorage.getItem(streakKey) || "0") || 0;
+  const timerLabel = node("span", "muted", `Focus Timer · ${getDoneCount()} session(s) completed`);
+  const timerDigits = node("div", "timer-display", "25:00");
+  timerLeft.append(timerLabel, timerDigits);
+
+  const timerRight = node("div", "actions");
+  let timerSeconds = 25 * 60;
+  let timerHandle = null;
+  const renderClock = () => {
+    const mm = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+    const ss = String(timerSeconds % 60).padStart(2, "0");
+    timerDigits.textContent = `${mm}:${ss}`;
+  };
+  const stopClock = () => {
+    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+  };
+  const startBtn = node("button", "primary", "Start");
+  startBtn.type = "button";
+  const resetBtn = node("button", "secondary", "Reset");
+  resetBtn.type = "button";
+  for (const [mins, lbl] of [[25, "25m"], [15, "15m"], [5, "5m Break"]]) {
+    const pBtn = node("button", "secondary", lbl);
+    pBtn.type = "button";
+    pBtn.addEventListener("click", () => {
+      stopClock();
+      startBtn.textContent = "Start";
+      timerSeconds = mins * 60;
+      renderClock();
+    });
+    timerRight.append(pBtn);
+  }
+  startBtn.addEventListener("click", () => {
+    if (timerHandle) {
+      stopClock();
+      startBtn.textContent = "Start";
+      return;
+    }
+    startBtn.textContent = "Pause";
+    timerHandle = setInterval(() => {
+      if (timerSeconds <= 1) {
+        stopClock();
+        timerSeconds = 0;
+        renderClock();
+        startBtn.textContent = "Start";
+        const nextDone = getDoneCount() + 1;
+        localStorage.setItem(streakKey, String(nextDone));
+        timerLabel.textContent = `Focus Timer · ${nextDone} session(s) completed`;
+        showToast("Focus session complete! Great research progress.");
+        return;
+      }
+      timerSeconds -= 1;
+      renderClock();
+    }, 1000);
+  });
+  resetBtn.addEventListener("click", () => {
+    stopClock();
+    startBtn.textContent = "Start";
+    timerSeconds = 25 * 60;
+    renderClock();
+  });
+  timerRight.append(startBtn, resetBtn);
+  timerCard.append(timerLeft, timerRight);
+
+  content.append(picker, timerCard, statsHost, feedHost, wsHost);
 
   async function loadFeed(topic) {
     const srcLabel = state.feedSource === "openalex" ? "OpenAlex" : state.feedSource === "all" ? "arXiv + OpenAlex" : "arXiv";
@@ -1019,9 +1087,10 @@ async function loadLiterature() {
   head.append(actions);
 
   const panel = node("div", "panel");
+  const boardWrap = node("div", "kanban-board");
   const list = node("div", "list");
   const matrixWrap = node("div", "table-wrap");
-  panel.append(head, gapPanel, list, node("h2", "", "Literature Comparison Matrix"), matrixWrap);
+  panel.append(head, gapPanel, node("h2", "", "Reading Board (Kanban)"), boardWrap, node("h2", "", "All References"), list, node("h2", "", "Literature Comparison Matrix"), matrixWrap);
   content.append(panel);
 
   async function render() {
@@ -1056,12 +1125,45 @@ async function loadLiterature() {
 
       const card = node("div", "list-card");
       const info = node("div");
+      info.style.flex = "1";
+      info.style.minWidth = "220px";
       info.append(node("h3", "", s.title), node("p", "", `${s.authors || "Unknown"}${s.year ? ` · ${s.year}` : ""}${s.venue ? ` · ${s.venue}` : ""}`));
       const meta = node("div", "meta-row");
       meta.append(badge(s.status), badge(s.source_type));
       if (s.doi) meta.append(badge(`DOI: ${s.doi}`));
       if (s.topic) meta.append(badge(s.topic));
       info.append(meta);
+      const citeDrawer = node("div", "cite-drawer hidden");
+      const citeBtn = node("button", "secondary", "Cite"); citeBtn.type = "button";
+      citeBtn.addEventListener("click", () => {
+        if (!citeDrawer.classList.contains("hidden")) { citeDrawer.classList.add("hidden"); return; }
+        const authors = s.authors || "Unknown Author";
+        const yr = s.year || "n.d.";
+        const venue = s.venue || "Unpublished";
+        const doiTxt = s.doi ? ` https://doi.org/${s.doi}` : "";
+        const key = `${(authors.split(",")[0] || "ref").replace(/[^A-Za-z0-9]/g, "").slice(0, 12)}${s.year || ""}`;
+        const formats = [
+          ["APA 7", `${authors} (${yr}). ${s.title}. ${venue}.${doiTxt}`],
+          ["IEEE", `${authors}, "${s.title}," ${venue}, ${yr}.${doiTxt}`],
+          ["MLA 9", `${authors}. "${s.title}." ${venue}, ${yr}.${doiTxt}`],
+          ["Chicago", `${authors}. "${s.title}." ${venue} (${yr}).${doiTxt}`],
+          ["BibTeX", `@article{${key}, title={${s.title}}, author={${authors}}, year={${yr}}, journal={${venue}}${s.doi ? `, doi={${s.doi}}` : ""}}`],
+        ];
+        citeDrawer.replaceChildren();
+        for (const [label, text] of formats) {
+          const row = node("div", "cite-row");
+          const txt = node("span", "");
+          txt.append(node("strong", "", `${label}: `), node("span", "", text));
+          const cp = node("button", "secondary", "Copy"); cp.type = "button";
+          cp.addEventListener("click", async () => {
+            if (navigator.clipboard) await navigator.clipboard.writeText(text).catch(() => {});
+            showToast(`${label} citation copied!`);
+          });
+          row.append(txt, cp);
+          citeDrawer.append(row);
+        }
+        citeDrawer.classList.remove("hidden");
+      });
       const del = node("button", "danger", "Delete"); del.type = "button";
       del.addEventListener("click", async () => {
         try {
@@ -1085,9 +1187,45 @@ async function loadLiterature() {
         } catch (err) { showToast(err.message, true); }
       });
       const rightActions = node("div", "actions");
-      rightActions.append(stSel, del);
-      card.append(info, rightActions);
+      rightActions.append(citeBtn, stSel, del);
+      card.append(info, rightActions, citeDrawer);
       list.append(card);
+    }
+    // Render 4-column Reading Board (Kanban)
+    boardWrap.replaceChildren();
+    const cols = [
+      ["to_read", "To Read"],
+      ["reading", "Reading"],
+      ["reviewed", "Reviewed"],
+      ["cited", "Cited"],
+    ];
+    for (const [colKey, colTitle] of cols) {
+      const colItems = data.items.filter((x) => x.status === colKey);
+      const col = node("div", "kanban-col");
+      const ch = node("div", "kanban-col-head");
+      ch.append(node("span", "", colTitle), badge(String(colItems.length)));
+      col.append(ch);
+      for (const item of colItems.slice(0, 12)) {
+        const kc = node("div", "kanban-card");
+        kc.append(node("strong", "", item.title.slice(0, 68)));
+        const moveRow = node("div", "kanban-move-row");
+        for (const [destKey, destLabel] of cols) {
+          if (destKey === colKey) continue;
+          const mb = node("button", "secondary", `→ ${destLabel}`);
+          mb.type = "button";
+          mb.addEventListener("click", async () => {
+            try {
+              await api(`/api/v1/research/sources/${item.id}`, { method: "PATCH", json: { status: destKey } });
+              await render();
+            } catch (err) { showToast(err.message, true); }
+          });
+          moveRow.append(mb);
+        }
+        kc.append(moveRow);
+        col.append(kc);
+      }
+      if (!colItems.length) col.append(node("span", "muted", "Empty"));
+      boardWrap.append(col);
     }
     table.append(thead, tbody);
     matrixWrap.append(table);
@@ -2087,8 +2225,17 @@ async function loadPapers() {
       const card = node("div", "list-card");
       const info = node("div");
       info.append(node("h3", "", p.title), node("p", "", p.authors || "Authors unspecified"));
+      const sections = [p.abstract, p.introduction, p.related_work, p.methodology, p.results, p.discussion, p.limitations, p.conclusion];
+      const filledCount = sections.filter((txt) => (txt || "").trim().length > 0).length;
+      const wordCount = sections.join(" ").trim().split(/\s+/).filter(Boolean).length;
+      const readMins = Math.max(1, Math.round(wordCount / 200));
       const meta = node("div", "meta-row");
-      meta.append(badge(p.status), badge(`v${p.version}`));
+      meta.append(
+        badge(p.status),
+        badge(`v${p.version}`),
+        badge(`${wordCount} words · ~${readMins} min read`),
+        badge(`${filledCount}/8 sections`, filledCount === 8 ? "pass" : "review"),
+      );
       info.append(meta);
       const actions = node("div", "actions");
       const reviewBtn = node("button", "primary", "Review & Checklist");

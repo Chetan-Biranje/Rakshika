@@ -972,7 +972,33 @@ async function loadProjects() {
           listWrap.prepend(panel);
         } catch (err) { showToast(err.message, true); }
       });
-      const act = node("div", "actions"); act.append(wsBtn, del);
+      const briefBtn = node("button", "secondary", "Export Brief (.md)"); briefBtn.type = "button";
+      briefBtn.addEventListener("click", async () => {
+        try {
+          const ws = await api(`/api/v1/research/projects/${p.id}/workspace`);
+          const md = [
+            `# ${p.title}`,
+            `- **Status:** ${p.status}`,
+            `- **Domain:** ${p.domain || "Unspecified"}`,
+            `- **Linked:** ${ws.sources.length} sources · ${ws.notes.length} notes · ${ws.experiments.length} experiments · ${ws.datasets.length} datasets · ${ws.papers.length} papers`,
+            p.objectives ? `## Objectives\n${p.objectives}` : "",
+            p.research_questions ? `## Research Questions\n${p.research_questions}` : "",
+            p.hypotheses ? `## Hypotheses\n${p.hypotheses}` : "",
+            p.methodology_plan ? `## Methodology Plan\n${p.methodology_plan}` : "",
+          ].filter(Boolean).join("\n\n") + "\n";
+          const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `rakshika-brief-${p.id}.md`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("Project brief exported (.md).");
+        } catch (err) { showToast(err.message, true); }
+      });
+      const act = node("div", "actions"); act.append(wsBtn, briefBtn, del);
       card.append(info, act);
       list.append(card);
     }
@@ -1110,6 +1136,14 @@ async function loadLiterature() {
     }
     thead.append(hr);
     const tbody = node("tbody");
+    const normCounts = new Map();
+    const doiCounts = new Map();
+    for (const item of data.items) {
+      const nt = (item.title || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+      if (nt) normCounts.set(nt, (normCounts.get(nt) || 0) + 1);
+      const nd = (item.doi || "").trim().toLowerCase();
+      if (nd) doiCounts.set(nd, (doiCounts.get(nd) || 0) + 1);
+    }
     for (const s of data.items) {
       const tr = node("tr");
       tr.append(
@@ -1132,6 +1166,11 @@ async function loadLiterature() {
       meta.append(badge(s.status), badge(s.source_type));
       if (s.doi) meta.append(badge(`DOI: ${s.doi}`));
       if (s.topic) meta.append(badge(s.topic));
+      const _nt = (s.title || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+      const _nd = (s.doi || "").trim().toLowerCase();
+      if ((_nt && (normCounts.get(_nt) || 0) > 1) || (_nd && (doiCounts.get(_nd) || 0) > 1)) {
+        meta.append(badge("Duplicate", "review"));
+      }
       info.append(meta);
       const citeDrawer = node("div", "cite-drawer hidden");
       const citeBtn = node("button", "secondary", "Cite"); citeBtn.type = "button";
@@ -1290,11 +1329,35 @@ async function loadAi() {
   );
   identity.append(idText);
   const headActs = node("div", "actions");
+  const exportChatBtn = node("button", "secondary", "Export .md");
+  exportChatBtn.type = "button";
+  exportChatBtn.addEventListener("click", () => {
+    if (!state.rakshaMessages?.length) { showToast("No chat messages to export yet.", true); return; }
+    const lines = ["# Raksha Research Session", ""];
+    for (const m of state.rakshaMessages) {
+      lines.push(m.role === "user" ? `### You\n${m.text}\n` : `### Raksha (${m.status || "reply"})\n${m.text}\n`);
+      if (m.citations?.length) {
+        lines.push("**Citations:**");
+        for (const c of m.citations) lines.push(`- ${c.title} (${c.citation_hint || c.provenance || "source"})`);
+        lines.push("");
+      }
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "raksha-chat-export.md";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Raksha chat exported (.md).");
+  });
   const newChatBtn = node("button", "secondary", "New Chat");
   newChatBtn.type = "button";
   const cfgToggle = node("button", "secondary", "Model & API Key");
   cfgToggle.type = "button";
-  headActs.append(newChatBtn, cfgToggle);
+  headActs.append(exportChatBtn, newChatBtn, cfgToggle);
   headCard.append(identity, headActs);
   shell.append(headCard);
 

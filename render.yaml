@@ -1,5 +1,6 @@
 # Render Blueprint for Rakshika (https://render.com)
 # Zero secrets committed — Render generates strong runtime secrets automatically.
+# Note: Uses external/existing PostgreSQL DATABASE_URL (Render allows 1 free Postgres per workspace).
 services:
   - type: web
     name: rakshika-api
@@ -17,15 +18,13 @@ services:
       - key: API_PREFIX
         value: /api/v1
       - key: DATABASE_URL
-        fromDatabase:
-          name: rakshika-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: DATA_ENCRYPTION_KEY
         generateValue: true
       - key: ALLOWED_ORIGINS
-        value: '["https://rakshika.chetanbiranje.dev"]'
+        value: '["https://rakshika-web.onrender.com","https://rakshika.chetanbiranje.dev"]'
       # Optional: enable Google Sign-In by filling these in Render Dashboard
       - key: GOOGLE_CLIENT_ID
         sync: false
@@ -42,9 +41,6 @@ services:
     dockerContext: ./web
     dockerfilePath: ./web/Dockerfile
     plan: free
-
-databases:
-  - name: rakshika-db
-    plan: free
-    databaseName: rakshika
-    user: rakshika
+    envVars:
+      - key: API_UPSTREAM
+        value: https://rakshika-api.onrender.com

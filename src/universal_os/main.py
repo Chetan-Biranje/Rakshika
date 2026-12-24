@@ -43,7 +43,14 @@ settings = get_settings()
 logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO), format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Rakshika", version=__version__, description="AI-Powered Research Platform.", docs_url="/docs" if settings.app_env != "production" else None, redoc_url="/redoc" if settings.app_env != "production" else None)
+    app = FastAPI(
+        title="Rakshika",
+        version=__version__,
+        description="AI-Powered Research Platform.",
+        docs_url="/docs" if settings.app_env != "production" else None,
+        redoc_url="/redoc" if settings.app_env != "production" else None,
+        openapi_url="/openapi.json" if settings.app_env != "production" else None,
+    )
     app.state.rate_limiter = SlidingWindowLimiter(
         max_attempts=settings.auth_rate_limit_max_attempts,
         window_seconds=settings.auth_rate_limit_window_seconds,
@@ -58,6 +65,9 @@ def create_app() -> FastAPI:
         try:
             response = await call_next(request)
             response.headers["X-Request-ID"] = request_id
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["X-Frame-Options"] = "DENY"
+            response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
             if request.url.path.startswith(settings.api_prefix + "/"):
                 response.headers["Cache-Control"] = "no-store"
                 response.headers["Pragma"] = "no-cache"

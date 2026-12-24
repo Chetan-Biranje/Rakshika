@@ -25,6 +25,7 @@ from universal_os.research_import import (
     fetch_arxiv_feed,
     fetch_arxiv_metadata,
     fetch_crossref_doi,
+    fetch_openalex_feed,
 )
 from universal_os.models import (
     AuditEvent,
@@ -1703,31 +1704,48 @@ def update_paper_comment(
 def get_subject_feed(
     topic: str = Query(default="Cybersecurity", min_length=2, max_length=120),
     limit: int = Query(default=8, ge=1, le=15),
+    source: Literal["arxiv", "openalex", "all"] = Query(default="arxiv"),
     user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """Return recent real preprints from arXiv matching the researcher's chosen subject.
+    """Return recent real preprints/works matching the researcher's chosen subject.
 
-    Fails gracefully with an empty list and honest message when arXiv is unreachable.
-    Never fabricates papers or citations.
+    Supports official arXiv Atom API and free OpenAlex API. Fails gracefully with
+    an empty list and honest message when upstream services are unreachable.
     """
     _ = user  # auth required; tenant-safe read-only external lookup
     cleaned = topic.strip()
-    try:
-        items = fetch_arxiv_feed(cleaned, limit=limit)
+    items: list[dict[str, Any]] = []
+    errors: list[str] = []
+
+    if source in ("arxiv", "all"):
+        per_src = limit if source == "arxiv" else max(1, (limit + 1) // 2)
+        try:
+            items.extend(fetch_arxiv_feed(cleaned, limit=per_src))
+        except ReferenceImportError as exc:
+            errors.append(str(exc))
+
+    if source in ("openalex", "all"):
+        per_src = limit if source == "openalex" else max(1, limit // 2)
+        try:
+            items.extend(fetch_openalex_feed(cleaned, limit=per_src))
+        except ReferenceImportError as exc:
+            errors.append(str(exc))
+
+    items = items[:limit]
+    if items:
         return {
             "topic": cleaned,
             "items": items,
             "count": len(items),
-            "source": "arxiv",
+            "source": source,
             "status": "ok",
-            "message": "" if items else f"No recent arXiv preprints found for '{cleaned}'.",
+            "message": "; ".join(errors) if errors else "",
         }
-    except ReferenceImportError as exc:
-        return {
-            "topic": cleaned,
-            "items": [],
-            "count": 0,
-            "source": "arxiv",
-            "status": "unavailable",
-            "message": str(exc),
-        }
+    return {
+        "topic": cleaned,
+        "items": [],
+        "count": 0,
+        "source": source,
+        "status": "unavailable" if errors else "ok",
+        "message": "; ".join(errors) if errors else f"No recent works found for '{cleaned}'.",
+    }

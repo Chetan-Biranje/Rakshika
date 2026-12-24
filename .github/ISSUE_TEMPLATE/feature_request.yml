@@ -1,0 +1,29 @@
+name: Feature Request
+description: Suggest an improvement or new research feature for Rakshika
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or research workflow gap
+      description: What problem does this solve for researchers?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it work in Home, Raksha, or More?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Home (Research Feed)
+        - Raksha (AI Chat & RAG)
+        - More (Tools / Papers / Exports)
+        - Auth & Security
+        - PWA / Mobile / Desktop
+        - Docs & DX

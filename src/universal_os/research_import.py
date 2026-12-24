@@ -139,6 +139,7 @@ def fetch_arxiv_metadata(arxiv_id: str, *, transport: httpx.BaseTransport | None
     except (ET.ParseError, UnicodeDecodeError, ValueError) as exc:
         raise ReferenceImportError("Invalid XML metadata from arXiv.") from exc
 
+
     return {
         "title": title[:400],
         "authors": ", ".join(authors)[:600],
@@ -226,3 +227,88 @@ def fetch_arxiv_feed(
         raise
     except (ET.ParseError, UnicodeDecodeError, ValueError) as exc:
         raise ReferenceImportError("Invalid XML metadata from arXiv.") from exc
+
+
+def _reconstruct_openalex_abstract(inverted_index: Any) -> str:
+    """Rebuild readable text from OpenAlex abstract_inverted_index safely."""
+    if not isinstance(inverted_index, dict):
+        return ""
+    words: dict[int, str] = {}
+    for token, positions in inverted_index.items():
+        if not isinstance(token, str) or not isinstance(positions, list):
+            continue
+        for pos in positions:
+            if isinstance(pos, int) and 0 <= pos < 500:
+                words[pos] = token
+    if not words:
+        return ""
+    return " ".join(words[idx] for idx in sorted(words))[:1000]
+
+
+def fetch_openalex_feed(
+    topic: str,
+    *,
+    limit: int = 8,
+    transport: httpx.BaseTransport | None = None,
+) -> list[dict[str, Any]]:
+    """Fetch recent real scholarly works for a topic from the free OpenAlex API.
+
+    Never fabricates records. Enforces strict timeout, no redirects, and size caps.
+    """
+    cleaned_topic = re.sub(r"[\r\n\t]+", " ", (topic or "").strip())[:120]
+    if not cleaned_topic:
+        raise ReferenceImportError("Topic is required.")
+    safe_limit = max(1, min(int(limit), 15))
+    query = quote(cleaned_topic, safe="")
+    url = (
+        f"https://api.openalex.org/works?search={query}"
+        f"&sort=publication_date:desc&per-page={safe_limit}"
+    )
+    try:
+        with httpx.Client(timeout=10.0, follow_redirects=False, transport=transport) as client:
+            resp = client.get(url, headers={"User-Agent": _USER_AGENT, "Accept": "application/json"})
+    except httpx.HTTPError as exc:
+        raise ReferenceImportError("Unable to reach OpenAlex feed service.") from exc
+    if resp.status_code != 200 or len(resp.content) > _MAX_BYTES * 2:
+        raise ReferenceImportError("OpenAlex returned an unexpected response.")
+    try:
+        results = json.loads(resp.content).get("results") or []
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ReferenceImportError("Invalid JSON metadata from OpenAlex.") from exc
+
+    items: list[dict[str, Any]] = []
+    for work in results[:safe_limit]:
+        if not isinstance(work, dict):
+            continue
+        title = str(work.get("title") or work.get("display_name") or "").strip()
+        if not title:
+            continue
+        authors = []
+        for auth in work.get("authorships") or []:
+            if not isinstance(auth, dict):
+                continue
+            author_obj = auth.get("author") or {}
+            if isinstance(author_obj, dict) and author_obj.get("display_name"):
+                authors.append(str(author_obj["display_name"]).strip())
+        year_val = work.get("publication_year")
+        year = year_val if isinstance(year_val, int) and 1800 <= year_val <= 2100 else None
+        doi_raw = str(work.get("doi") or "").strip()
+        doi_clean = doi_raw.removeprefix("https://doi.org/").removeprefix("http://doi.org/")
+        work_id = str(work.get("id") or "").rstrip("/").rsplit("/", 1)[-1]
+        url_out = doi_raw or str(work.get("id") or "")
+        provenance = f"doi:{doi_clean}" if doi_clean else (f"openalex:{work_id}" if work_id else "openalex")
+        summary = _reconstruct_openalex_abstract(work.get("abstract_inverted_index"))
+        items.append(
+            {
+                "title": title[:400],
+                "authors": ", ".join(authors)[:400],
+                "year": year,
+                "arxiv_id": "",
+                "doi": doi_clean[:160],
+                "url": url_out[:512],
+                "summary": summary,
+                "provenance": provenance[:120],
+                "source": "openalex",
+            }
+        )
+    return items

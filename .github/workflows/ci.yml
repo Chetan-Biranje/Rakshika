@@ -13,7 +13,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
@@ -62,7 +62,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://universal_os:ci-postgres-password@localhost:5432/uos_integration_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
@@ -105,7 +105,7 @@ jobs:
       POSTGRES_PASSWORD: ci-compose-password
       JWT_SECRET_KEY: ci-compose-jwt-secret-that-is-long-enough-for-production-mode
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate Compose configuration
         run: docker compose config --quiet
       - name: Build and start stack
@@ -177,7 +177,7 @@ jobs:
       DATABASE_URL: postgresql+psycopg://universal_os:ci-performance-only@127.0.0.1:5432/uos_performance_test
       UOS_PERF_TEST: disposable
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"

@@ -150,3 +150,79 @@ def fetch_arxiv_metadata(arxiv_id: str, *, transport: httpx.BaseTransport | None
         "provenance": f"arxiv:{cleaned}",
         "abstract_notes": summary,
     }
+
+
+def _extract_arxiv_id(raw_id: str) -> str:
+    value = (raw_id or "").strip()
+    for prefix in ("https://arxiv.org/abs/", "http://arxiv.org/abs/"):
+        if value.lower().startswith(prefix):
+            return value[len(prefix):].strip()
+    return value
+
+
+def fetch_arxiv_feed(
+    topic: str,
+    *,
+    limit: int = 8,
+    transport: httpx.BaseTransport | None = None,
+) -> list[dict[str, Any]]:
+    """Fetch recent real preprints for a research subject from the official arXiv Atom API.
+
+    Never fabricates records. Enforces strict timeout, no redirects, DTD/ENTITY rejection,
+    and response size caps.
+    """
+    cleaned_topic = re.sub(r"[\r\n\t]+", " ", (topic or "").strip())[:120]
+    if not cleaned_topic:
+        raise ReferenceImportError("Topic is required.")
+    safe_limit = max(1, min(int(limit), 15))
+    query = quote(f"all:{cleaned_topic}", safe="")
+    url = (
+        f"https://export.arxiv.org/api/query?search_query={query}"
+        f"&sortBy=submittedDate&sortOrder=descending&max_results={safe_limit}"
+    )
+    try:
+        with httpx.Client(timeout=10.0, follow_redirects=False, transport=transport) as client:
+            resp = client.get(url, headers={"User-Agent": _USER_AGENT})
+    except httpx.HTTPError as exc:
+        raise ReferenceImportError("Unable to reach arXiv feed service.") from exc
+    if resp.status_code != 200 or len(resp.content) > _MAX_BYTES:
+        raise ReferenceImportError("arXiv returned an unexpected response.")
+
+    try:
+        raw_text = resp.content.decode("utf-8", errors="strict")
+        if "<!DOCTYPE" in raw_text.upper() or "<!ENTITY" in raw_text.upper():
+            raise ReferenceImportError("Unsafe XML response rejected.")
+        root = ET.fromstring(raw_text)  # nosec B314
+        ns = {"a": "http://www.w3.org/2005/Atom"}
+        items: list[dict[str, Any]] = []
+        for entry in root.findall("a:entry", ns)[:safe_limit]:
+            title = re.sub(r"\s+", " ", (entry.findtext("a:title", default="", namespaces=ns) or "")).strip()
+            if not title:
+                continue
+            raw_id = entry.findtext("a:id", default="", namespaces=ns) or ""
+            arxiv_id = _extract_arxiv_id(raw_id)
+            authors = [
+                re.sub(r"\s+", " ", (el.text or "")).strip()
+                for el in entry.findall("a:author/a:name", ns)
+                if (el.text or "").strip()
+            ]
+            summary = re.sub(r"\s+", " ", (entry.findtext("a:summary", default="", namespaces=ns) or "")).strip()[:1000]
+            published = (entry.findtext("a:published", default="", namespaces=ns) or "")[:4]
+            year = int(published) if published.isdigit() and 1800 <= int(published) <= 2100 else None
+            url_out = f"https://arxiv.org/abs/{arxiv_id}" if arxiv_id else raw_id[:512]
+            items.append(
+                {
+                    "title": title[:400],
+                    "authors": ", ".join(authors)[:400],
+                    "year": year,
+                    "arxiv_id": arxiv_id[:80],
+                    "url": url_out[:512],
+                    "summary": summary,
+                    "provenance": f"arxiv:{arxiv_id}" if arxiv_id else "arxiv",
+                }
+            )
+        return items
+    except ReferenceImportError:
+        raise
+    except (ET.ParseError, UnicodeDecodeError, ValueError) as exc:
+        raise ReferenceImportError("Invalid XML metadata from arXiv.") from exc

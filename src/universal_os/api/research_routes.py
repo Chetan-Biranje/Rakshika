@@ -20,7 +20,12 @@ from universal_os.api.dependencies import get_current_user, require_any_permissi
 from universal_os.core.audit import write_audit_event
 from universal_os.core.errors import ResourceNotFound
 from universal_os.db import get_session
-from universal_os.research_import import ReferenceImportError, fetch_arxiv_metadata, fetch_crossref_doi
+from universal_os.research_import import (
+    ReferenceImportError,
+    fetch_arxiv_feed,
+    fetch_arxiv_metadata,
+    fetch_crossref_doi,
+)
 from universal_os.models import (
     AuditEvent,
     DocumentRecord,
@@ -1688,3 +1693,41 @@ def update_paper_comment(
     session.commit()
     session.refresh(item)
     return _comment_payload(item)
+
+
+# ---------------------------------------------------------------------------
+# Subject-based real arXiv research feed (Home view)
+# ---------------------------------------------------------------------------
+
+@router.get("/feed")
+def get_subject_feed(
+    topic: str = Query(default="Cybersecurity", min_length=2, max_length=120),
+    limit: int = Query(default=8, ge=1, le=15),
+    user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Return recent real preprints from arXiv matching the researcher's chosen subject.
+
+    Fails gracefully with an empty list and honest message when arXiv is unreachable.
+    Never fabricates papers or citations.
+    """
+    _ = user  # auth required; tenant-safe read-only external lookup
+    cleaned = topic.strip()
+    try:
+        items = fetch_arxiv_feed(cleaned, limit=limit)
+        return {
+            "topic": cleaned,
+            "items": items,
+            "count": len(items),
+            "source": "arxiv",
+            "status": "ok",
+            "message": "" if items else f"No recent arXiv preprints found for '{cleaned}'.",
+        }
+    except ReferenceImportError as exc:
+        return {
+            "topic": cleaned,
+            "items": [],
+            "count": 0,
+            "source": "arxiv",
+            "status": "unavailable",
+            "message": str(exc),
+        }

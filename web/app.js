@@ -7,9 +7,69 @@ const state = {
   token: sessionStorage.getItem("rakshika_access_token") || sessionStorage.getItem("uos_access_token"),
   refreshToken: sessionStorage.getItem("rakshika_refresh_token") || sessionStorage.getItem("uos_refresh_token"),
   user: null,
-  page: "dashboard",
+  page: "home",
   projectsCache: [],
+  rakshaMessages: [],
+  focusSubject: localStorage.getItem("rakshika_focus_subject") || "Cybersecurity",
 };
+
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  showToast("Rakshika installed successfully.");
+});
+
+function triggerPwaInstall() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; });
+    return;
+  }
+  showToast("To install Rakshika as an app: use your browser menu → 'Install app' / 'Add to Home screen'.");
+}
+
+function makeSvgIcon(pathMarkup, cls = "more-ico") {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", cls);
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = pathMarkup;
+  return svg;
+}
+
+const TOOL_ITEMS = [
+  { page: "projects", title: "Projects", desc: "RQs & milestones", icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
+  { page: "literature", title: "Literature", desc: "DOI, arXiv & matrix", icon: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
+  { page: "notes", title: "Notes", desc: "Evidence & claims", icon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>' },
+  { page: "experiments", title: "Experiments", desc: "Runs & compare", icon: '<path d="M9 3h6"/><path d="M10 3v6.5L4.8 18A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-3L14 9.5V3"/>' },
+  { page: "datasets", title: "Datasets", desc: "Checksums & schemas", icon: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>' },
+  { page: "analysis", title: "Analysis", desc: "Charts & graphs", icon: '<path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/>' },
+  { page: "papers", title: "Papers", desc: "Editor & Overleaf", icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>' },
+  { page: "library", title: "Library", desc: "Encrypted files", icon: '<path d="M4 4h4v16H4z"/><path d="M10 4h4v16h-4z"/><path d="M16 4l4 1-2 15-4-1z"/>' },
+];
+
+const SUBJECT_PRESETS = ["Cybersecurity", "AI Security", "Machine Learning", "Cloud Security", "Privacy"];
+
+function renderDrawerRecentProjects() {
+  const host = $("drawer-recent-projects");
+  if (!host) return;
+  host.replaceChildren();
+  const items = state.projectsCache || [];
+  if (!items.length) {
+    host.append(node("span", "muted drawer-empty", "No projects yet"));
+    return;
+  }
+  for (const p of items.slice(0, 12)) {
+    const btn = node("button", "drawer-project-item", p.title);
+    btn.type = "button";
+    btn.addEventListener("click", () => navigate("projects"));
+    host.append(btn);
+  }
+}
 
 const $ = (id) => document.getElementById(id);
 let refreshPromise = null;
@@ -148,6 +208,7 @@ async function refreshProjectsCache() {
   } catch {
     state.projectsCache = [];
   }
+  renderDrawerRecentProjects();
 }
 
 function projectSelect(includeEmpty = true) {
@@ -230,7 +291,312 @@ function barChartCard(title, countsObj) {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Research Dashboard
+// 1. Home — Subject-Based Research Feed (NO chat here — clean separation!)
+// ---------------------------------------------------------------------------
+async function loadHome() {
+  const content = setContent("Home");
+
+  // Subject Picker Card
+  const picker = node("div", "subject-card");
+  const head = node("div", "subject-card-head");
+  head.append(
+    node("h2", "", "Research Focus"),
+    node("span", "muted", `Active subject: ${state.focusSubject}`),
+  );
+  const chips = node("div", "subject-chips");
+  const customForm = node("form", "subject-input-row");
+  const customInput = node("input");
+  customInput.type = "text";
+  customInput.value = state.focusSubject;
+  customInput.placeholder = "Set any topic (e.g. Cybersecurity, LLM Agents, Zero Trust)…";
+  const applyBtn = node("button", "primary", "Set Topic");
+  applyBtn.type = "submit";
+  customForm.append(customInput, applyBtn);
+
+  const feedHost = node("div", "panel");
+  const wsHost = node("div", "panel");
+  const statsHost = node("div", "stats-strip");
+
+  async function selectSubject(topic) {
+    const cleaned = (topic || "").trim();
+    if (cleaned.length < 2) {
+      showToast("Enter at least 2 characters for your research subject.", true);
+      return;
+    }
+    state.focusSubject = cleaned;
+    localStorage.setItem("rakshika_focus_subject", cleaned);
+    customInput.value = cleaned;
+    head.lastChild.textContent = `Active subject: ${cleaned}`;
+    chips.querySelectorAll(".subject-chip").forEach((c) => {
+      c.classList.toggle("active", c.dataset.topic.toLowerCase() === cleaned.toLowerCase());
+    });
+    await Promise.all([loadFeed(cleaned), loadWorkspaceMatches(cleaned)]);
+  }
+
+  for (const topic of SUBJECT_PRESETS) {
+    const chip = node("button", `subject-chip${topic.toLowerCase() === state.focusSubject.toLowerCase() ? " active" : ""}`, topic);
+    chip.type = "button";
+    chip.dataset.topic = topic;
+    chip.addEventListener("click", () => selectSubject(topic));
+    chips.append(chip);
+  }
+  customForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    selectSubject(customInput.value);
+  });
+
+  picker.append(head, chips, customForm);
+  content.append(picker, statsHost, feedHost, wsHost);
+
+  async function loadFeed(topic) {
+    feedHost.replaceChildren(
+      node("h2", "", `Latest Research on ${topic} (arXiv)`),
+      node("p", "muted", "Fetching real preprints from arXiv…"),
+    );
+    try {
+      const res = await api(`/api/v1/research/feed?topic=${encodeURIComponent(topic)}&limit=8`);
+      feedHost.replaceChildren(node("h2", "", `Latest Research on ${topic} (arXiv)`));
+      if (!res.items?.length) {
+        feedHost.append(empty(res.message || `No recent arXiv preprints found for '${topic}'.`));
+        return;
+      }
+      const list = node("div", "list");
+      for (const item of res.items) {
+        const card = node("div", "list-card");
+        const info = node("div");
+        info.style.flex = "1";
+        info.style.minWidth = "220px";
+        const titleEl = node("h3", "", item.title);
+        const authors = item.authors ? `${item.authors}${item.year ? ` · ${item.year}` : ""}` : (item.year ? String(item.year) : "arXiv");
+        const summary = item.summary ? item.summary.slice(0, 260) + (item.summary.length > 260 ? "…" : "") : "";
+        info.append(titleEl, node("p", "muted", authors));
+        if (summary) info.append(node("p", "", summary));
+        const meta = node("div", "meta-row");
+        meta.append(badge(item.provenance || "arxiv"));
+        if (item.url) {
+          const link = node("a", "link-btn", "Open arXiv");
+          link.href = item.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          meta.append(link);
+        }
+        info.append(meta);
+
+        const acts = node("div", "actions");
+        const saveBtn = node("button", "secondary", "+ Save to Literature");
+        saveBtn.type = "button";
+        saveBtn.addEventListener("click", async () => {
+          saveBtn.disabled = true;
+          try {
+            await api("/api/v1/research/sources", {
+              method: "POST",
+              json: {
+                title: item.title,
+                authors: item.authors || "",
+                year: item.year || null,
+                venue: "arXiv",
+                url: item.url || "",
+                topic,
+                source_type: "preprint",
+                provenance: item.provenance || "arxiv",
+                abstract_notes: item.summary || "",
+                status: "reading",
+              },
+            });
+            saveBtn.textContent = "Saved";
+            showToast("Saved to Literature Review.");
+            await loadStats();
+          } catch (err) {
+            saveBtn.disabled = false;
+            showToast(err.message, true);
+          }
+        });
+        acts.append(saveBtn);
+        card.append(info, acts);
+        list.append(card);
+      }
+      feedHost.append(list);
+    } catch (err) {
+      feedHost.replaceChildren(
+        node("h2", "", `Latest Research on ${topic} (arXiv)`),
+        empty(err.message || "Unable to load arXiv feed right now."),
+      );
+    }
+  }
+
+  async function loadWorkspaceMatches(topic) {
+    wsHost.replaceChildren(
+      node("h2", "", `In Your Workspace — "${topic}"`),
+      node("p", "muted", "Checking local RAG index…"),
+    );
+    try {
+      const res = await api(`/api/v1/research/search?q=${encodeURIComponent(topic)}&limit=6`);
+      wsHost.replaceChildren(node("h2", "", `In Your Workspace — "${topic}"`));
+      if (!res.results?.length) {
+        wsHost.append(empty("No saved sources, notes, or papers match this subject yet. Save a preprint above to start building evidence."));
+        return;
+      }
+      const list = node("div", "list");
+      for (const hit of res.results) {
+        const card = node("div", "list-card");
+        const info = node("div");
+        info.append(node("h3", "", hit.title), node("p", "", hit.snippet || ""));
+        const meta = node("div", "meta-row");
+        meta.append(
+          badge(hit.resource_type.replace("research_", "")),
+          badge(hit.evidence_status),
+          badge(`score ${hit.score}`),
+        );
+        info.append(meta);
+        card.append(info);
+        list.append(card);
+      }
+      wsHost.append(list);
+    } catch (err) {
+      wsHost.replaceChildren(node("h2", "", "In Your Workspace"), empty(err.message));
+    }
+  }
+
+  async function loadStats() {
+    try {
+      const data = await api("/api/v1/research/dashboard");
+      const c = data.counts || {};
+      statsHost.replaceChildren();
+      for (const [label, value, target] of [
+        ["Projects", c.projects || 0, "projects"],
+        ["Literature", c.sources || 0, "literature"],
+        ["Notes", c.notes || 0, "notes"],
+        ["Experiments", c.experiments || 0, "experiments"],
+        ["Datasets", c.datasets || 0, "datasets"],
+        ["Papers", c.papers || 0, "papers"],
+        ["Library", c.documents || 0, "library"],
+      ]) {
+        const pill = node("button", "stat-pill");
+        pill.type = "button";
+        pill.append(node("span", "", label), node("strong", "", String(value)));
+        pill.addEventListener("click", () => navigate(target));
+        statsHost.append(pill);
+      }
+    } catch {
+      /* ignore stats failure on Home */
+    }
+  }
+
+  await Promise.all([loadStats(), loadFeed(state.focusSubject), loadWorkspaceMatches(state.focusSubject)]);
+}
+
+// ---------------------------------------------------------------------------
+// 1b. More — 2x4 Clean Tools Grid + Search + Grouped Settings
+// ---------------------------------------------------------------------------
+async function loadMore() {
+  const content = setContent("More");
+
+  const grid = node("div", "more-grid");
+  for (const tool of TOOL_ITEMS) {
+    const card = node("button", "more-card");
+    card.type = "button";
+    const textWrap = node("div");
+    textWrap.append(node("strong", "", tool.title), node("small", "", tool.desc));
+    card.append(textWrap, makeSvgIcon(tool.icon, "more-ico"));
+    card.addEventListener("click", () => navigate(tool.page));
+    grid.append(card);
+  }
+  content.append(grid);
+
+  const searchPill = node("button", "more-search-pill");
+  searchPill.type = "button";
+  searchPill.append(
+    makeSvgIcon('<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>', "nav-svg"),
+    node("span", "", "Search projects, papers, notes… (Ctrl K)"),
+  );
+  searchPill.addEventListener("click", () => $("cmdk-trigger")?.click());
+  content.append(searchPill);
+
+  const group1 = node("div", "settings-group");
+  const addRow = (parent, iconPath, title, subtitle, onClick, isDanger = false) => {
+    const row = node("button", `settings-row${isDanger ? " danger-row" : ""}`);
+    row.type = "button";
+    const left = node("div", "settings-row-left");
+    left.append(makeSvgIcon(iconPath, "nav-svg"));
+    const label = node("div");
+    label.append(node("div", "", title));
+    if (subtitle) label.append(node("small", "", subtitle));
+    left.append(label);
+    row.append(left, node("span", "settings-chevron", "›"));
+    row.addEventListener("click", onClick);
+    parent.append(row);
+  };
+
+  addRow(
+    group1,
+    '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>',
+    "Account & Sessions",
+    state.user?.email || "Manage profile & active sessions",
+    () => navigate("settings"),
+  );
+  addRow(
+    group1,
+    '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    "Security & MFA",
+    "Two-factor auth, audit & privacy",
+    () => navigate("settings"),
+  );
+  addRow(
+    group1,
+    '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>',
+    "AI Providers (Free / Paid)",
+    "Ollama local, Aelyrix, or BYO endpoint",
+    () => navigate("ai"),
+  );
+  content.append(group1);
+
+  const group2 = node("div", "settings-group");
+  addRow(
+    group2,
+    '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    "Install Rakshika App",
+    "Add to Android, iOS, or Desktop as a standalone app",
+    triggerPwaInstall,
+  );
+  addRow(
+    group2,
+    '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    "Export Full Workspace (.json)",
+    "Zero vendor lock-in backup",
+    () => downloadFile("/api/v1/research/export-all", "rakshika-workspace-export.json").catch((e) => showToast(e.message, true)),
+  );
+  const curTheme = document.documentElement.getAttribute("data-theme") || "light";
+  addRow(
+    group2,
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/>',
+    `Theme: ${curTheme === "dark" ? "Dark" : "Light"}`,
+    "Tap to switch appearance",
+    () => {
+      const next = (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark";
+      applyTheme(next);
+      loadMore();
+    },
+  );
+  addRow(
+    group2,
+    '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    "Sign out",
+    "",
+    async () => {
+      try { await api("/api/v1/auth/logout", { method: "POST" }); } catch { /* ignore */ }
+      pendingAuth = null;
+      saveTokens(null, null);
+      state.user = null;
+      setLoginMode("login");
+      showLogin();
+    },
+    true,
+  );
+  content.append(group2);
+}
+
+// ---------------------------------------------------------------------------
+// 1c. Legacy dashboard alias
 // ---------------------------------------------------------------------------
 async function loadDashboard() {
   const content = setContent("Research Dashboard");
@@ -633,55 +999,162 @@ async function loadLiterature() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. AI Research Assistant (hardened local-first pipeline)
+// 4. Raksha — Dedicated AI Research Chat & Grounded Q&A
 // ---------------------------------------------------------------------------
 async function loadAi() {
-  const content = setContent("Raksha — AI Research Assistant");
-  content.append(
-    node(
-      "div",
-      "notice",
-      "Raksha runs through Rakshika's protected AI pipeline: prompt-injection screening, <untrusted_input> delimiting, human approval gating, and output secret redaction. Raksha never fabricates citations — treat model output as suggestions until verified against real sources."
-    )
+  const content = setContent("Raksha");
+  const shell = node("div", "raksha-shell");
+
+  const headCard = node("div", "raksha-head-card");
+  const identity = node("div", "raksha-identity");
+  identity.append(node("div", "raksha-avatar", "R"));
+  const idText = node("div");
+  idText.append(
+    node("strong", "", "Raksha"),
+    node("small", "", "Source-grounded AI · Zero fake citations"),
   );
-  // Strict Source-Grounded Q&A (Zero Hallucination — offline/local RAG)
-  const qaForm = node("form", "panel");
-  qaForm.append(node("h2", "", "Ask Raksha (Strict Source-Grounded Q&A — Zero Fake Citations)"));
-  const qaRow = node("div", "search-bar");
-  const qaInput = node("input");
-  qaInput.required = true;
-  qaInput.placeholder = "Ask a question answered ONLY from your saved papers, notes, and drafts…";
-  const qaBtn = node("button", "primary", "Find Evidence"); qaBtn.type = "submit";
-  qaRow.append(qaInput, qaBtn);
-  const qaOut = node("div", "list"); qaOut.style.marginTop = "12px";
-  qaForm.append(qaRow, qaOut);
-  qaForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    qaOut.replaceChildren(node("p", "muted", "Checking your workspace evidence…"));
-    try {
-      const res = await api("/api/v1/research/qa", { method: "POST", json: { question: qaInput.value } });
-      qaOut.replaceChildren();
-      const head = node("div", "meta-row");
-      head.append(badge(res.answer_status), node("span", "muted", res.summary));
-      qaOut.append(head);
-      for (const c of res.citations || []) {
-        const card = node("div", "list-card");
-        const info = node("div");
-        info.append(node("h3", "", c.title), node("p", "", c.snippet || ""));
+  identity.append(idText);
+  const cfgToggle = node("button", "secondary", "Providers & Runs");
+  cfgToggle.type = "button";
+  headCard.append(identity, cfgToggle);
+  shell.append(headCard);
+
+  // Quick prompt pills
+  const templates = node("div", "cite-chips");
+  const composerInput = node("input");
+  composerInput.type = "text";
+  composerInput.required = true;
+  composerInput.placeholder = "Message Raksha… (answered from your saved research)";
+  for (const [label, text] of [
+    ["RQ Analysis", "Analyze the clarity, scope, and measurability of: "],
+    ["Gap Summary", "What research gaps exist in my saved sources?"],
+    ["Reviewer #2", "List threats to validity and weak assumptions in my draft"],
+    ["Methodology Check", "Check reproducibility: seeds, environment, metrics, limitations"],
+    ["Abstract Outline", "Suggest an IMRaD outline from my verified notes"],
+  ]) {
+    const chip = node("button", "subject-chip", label);
+    chip.type = "button";
+    chip.addEventListener("click", () => {
+      composerInput.value = text;
+      composerInput.focus();
+    });
+    templates.append(chip);
+  }
+
+  // Chat stream
+  const stream = node("div", "chat-stream");
+  function renderStream() {
+    stream.replaceChildren();
+    if (!state.rakshaMessages.length) {
+      const welcome = node("div", "chat-bubble assistant");
+      welcome.append(
+        node("div", "", "Hi! Ask me anything about your saved literature, notes, or drafts. I only cite real evidence in your workspace and never invent references."),
+      );
+      stream.append(welcome);
+      return;
+    }
+    for (const msg of state.rakshaMessages) {
+      const bubble = node("div", `chat-bubble ${msg.role}`);
+      bubble.append(node("div", "", msg.text));
+      if (msg.role === "assistant") {
         const meta = node("div", "meta-row");
-        meta.append(badge(c.evidence_status), badge(`score ${c.score}`), badge(c.citation_hint || c.provenance));
-        info.append(meta);
-        card.append(info);
-        qaOut.append(card);
+        if (msg.status) meta.append(badge(msg.status));
+        if (msg.text) {
+          const saveNoteBtn = node("button", "secondary", "Save as Note");
+          saveNoteBtn.type = "button";
+          saveNoteBtn.style.fontSize = "11px";
+          saveNoteBtn.style.padding = "3px 8px";
+          saveNoteBtn.addEventListener("click", async () => {
+            try {
+              await api("/api/v1/research/notes", {
+                method: "POST",
+                json: {
+                  title: (msg.question || "Raksha Insight").slice(0, 140),
+                  body: msg.text,
+                  category: "finding",
+                  evidence_status: msg.status === "source_derived" ? "source_derived" : "hypothesis",
+                  tags: ["raksha"],
+                },
+              });
+              saveNoteBtn.textContent = "Saved";
+              saveNoteBtn.disabled = true;
+              showToast("Saved to Research Notes.");
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+          meta.append(saveNoteBtn);
+        }
+        bubble.append(meta);
+        if (msg.citations?.length) {
+          const cites = node("div", "chat-citations");
+          for (const c of msg.citations) {
+            const item = node("div", "chat-cite-item");
+            item.append(
+              node("strong", "", c.title),
+              node("span", "muted", c.snippet || ""),
+            );
+            const cm = node("div", "meta-row");
+            cm.append(badge(c.evidence_status), badge(`score ${c.score}`), badge(c.citation_hint || c.provenance));
+            item.append(cm);
+            cites.append(item);
+          }
+          bubble.append(cites);
+        }
       }
+      stream.append(bubble);
+    }
+    stream.scrollTop = stream.scrollHeight;
+  }
+  renderStream();
+
+  // Floating composer
+  const composer = node("form", "chat-composer");
+  const plusBtn = node("button", "circle-btn", "+");
+  plusBtn.type = "button";
+  plusBtn.title = "Configure AI providers";
+  plusBtn.setAttribute("aria-label", "Configure AI providers");
+  const sendBtn = node("button", "chat-send-btn", "Send");
+  sendBtn.type = "submit";
+  composer.append(plusBtn, composerInput, sendBtn);
+
+  composer.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const question = composerInput.value.trim();
+    if (!question) return;
+    composerInput.value = "";
+    state.rakshaMessages.push({ role: "user", text: question });
+    renderStream();
+    sendBtn.disabled = true;
+    sendBtn.textContent = "…";
+    try {
+      const res = await api("/api/v1/research/qa", { method: "POST", json: { question } });
+      state.rakshaMessages.push({
+        role: "assistant",
+        question,
+        text: res.summary || "Checked your workspace evidence.",
+        status: res.answer_status,
+        citations: res.citations || [],
+      });
     } catch (err) {
-      qaOut.replaceChildren(node("p", "error", err.message));
+      state.rakshaMessages.push({
+        role: "assistant",
+        question,
+        text: err.message || "Unable to query Raksha right now.",
+        status: "unknown",
+        citations: [],
+      });
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Send";
+      renderStream();
     }
   });
-  content.append(qaForm);
 
+  // Collapsible provider config & runs panel
+  const advancedWrap = node("div", "hidden");
   const provForm = node("form", "panel");
-  provForm.append(node("h2", "", "Configure Raksha Provider (Local or Optional Paid Cloud)"));
+  provForm.append(node("h2", "", "Configure Raksha Provider (Local Free or Optional Paid BYO)"));
   const name = node("input"); name.required = true; name.value = "Raksha Local";
   const kind = node("select");
   for (const [val, lbl] of [
@@ -700,41 +1173,29 @@ async function loadAi() {
   provForm.append(r1, r2, saveProv);
 
   const runForm = node("form", "panel");
-  runForm.append(node("h2", "", "Ask Raksha"));
+  runForm.append(node("h2", "", "Submit Screened LLM Task"));
   const providerSel = node("select"); providerSel.required = true;
   const taskType = node("select");
   for (const t of ["summarize", "classify", "qa_review", "draft_work_item"]) {
     const o = node("option", "", t); o.value = t; taskType.append(o);
   }
-  const prompt = node("textarea"); prompt.required = true; prompt.placeholder = "Ask Raksha to analyze a research question, critique a hypothesis, or summarize your notes…";
-  const templates = node("div", "cite-chips");
-  for (const [label, text] of [
-    ["RQ Analysis", "Analyze the clarity, scope, and measurability of this research question: "],
-    ["Gap Summary", "Identify potential research gaps and missing baselines from these notes: "],
-    ["Reviewer #2 Critique", "Act as a strict peer reviewer. List threats to validity and weak assumptions in: "],
-    ["Methodology Check", "Review this methodology for reproducibility (seeds, environment, metrics, limitations): "],
-    ["Abstract Outline", "Suggest an IMRaD abstract outline distinguishing verified results from hypotheses for: "],
-  ]) {
-    const chip = node("button", "secondary", label);
-    chip.type = "button";
-    chip.style.fontSize = "11.5px";
-    chip.style.padding = "4px 9px";
-    chip.addEventListener("click", () => {
-      prompt.value = text;
-      prompt.focus();
-    });
-    templates.append(chip);
-  }
+  const prompt = node("textarea"); prompt.required = true; prompt.placeholder = "Prompt screened for prompt injection and redacted before saving…";
   const submitRun = node("button", "primary", "Submit to Raksha"); submitRun.type = "submit";
   const rr = node("div", "form-row"); rr.append(labeledField("Provider", providerSel), labeledField("Task type", taskType));
-  runForm.append(rr, templates, labeledField("Research prompt (screened for prompt injection)", prompt), submitRun);
+  runForm.append(rr, labeledField("Research prompt", prompt), submitRun);
 
   const runsPanel = node("div", "panel");
   runsPanel.append(node("h2", "", "Recent Raksha Runs"));
   const runsList = node("div", "list");
   runsPanel.append(runsList);
+  advancedWrap.append(provForm, runForm, runsPanel);
 
-  content.append(provForm, runForm, runsPanel);
+  const toggleAdv = () => advancedWrap.classList.toggle("hidden");
+  cfgToggle.addEventListener("click", toggleAdv);
+  plusBtn.addEventListener("click", toggleAdv);
+
+  shell.append(stream, templates, composer, advancedWrap);
+  content.append(shell);
 
   async function render() {
     const provs = await api("/api/v1/ai/providers").catch(() => ({ items: [] }));
@@ -1563,6 +2024,18 @@ async function loadSettings() {
   optPanel.append(wrap);
   content.append(optPanel);
 
+  // Installable App (PWA)
+  const appPanel = node("div", "panel");
+  appPanel.append(
+    node("h2", "", "Install Rakshika App (Android, iOS & Desktop)"),
+    node("p", "muted", "Install Rakshika as a standalone Progressive Web App directly from your browser. A signed native APK or desktop installer requires a separate mobile/desktop build keystore."),
+  );
+  const installBtn = node("button", "primary", "Install Rakshika App");
+  installBtn.type = "button";
+  installBtn.addEventListener("click", triggerPwaInstall);
+  appPanel.append(installBtn);
+  content.append(appPanel);
+
   // Zero Vendor Lock-In: Full Workspace Export
   const expPanel = node("div", "panel");
   expPanel.append(
@@ -1578,7 +2051,9 @@ async function loadSettings() {
 }
 
 const PAGES = {
-  dashboard: loadDashboard,
+  home: loadHome,
+  more: loadMore,
+  dashboard: loadHome,
   projects: loadProjects,
   literature: loadLiterature,
   ai: loadAi,
@@ -1591,13 +2066,30 @@ const PAGES = {
   settings: loadSettings,
 };
 
-async function navigate(page) {
-  if (!PAGES[page]) page = "dashboard";
-  state.page = page;
-  document.querySelectorAll("#navigation .nav-item").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.page === page);
-  });
+const MORE_SUBPAGES = new Set(["projects", "literature", "notes", "experiments", "datasets", "analysis", "papers", "library", "settings"]);
+
+function closeDrawer() {
   $("sidebar")?.classList.remove("open");
+  $("drawer-backdrop")?.classList.add("hidden");
+}
+
+function openDrawer() {
+  $("sidebar")?.classList.add("open");
+  $("drawer-backdrop")?.classList.remove("hidden");
+}
+
+async function navigate(page) {
+  if (!PAGES[page]) page = "home";
+  state.page = page;
+  const activeTab = page === "home" || page === "dashboard" ? "home" : page === "ai" ? "ai" : "more";
+  document.querySelectorAll("#navigation .nav-item").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.page === activeTab);
+  });
+  document.querySelectorAll("#bottom-nav .bottom-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.page === activeTab);
+  });
+  $("back-to-more")?.classList.toggle("hidden", !MORE_SUBPAGES.has(page));
+  closeDrawer();
   try {
     await PAGES[page]();
   } catch (err) {
@@ -1625,10 +2117,16 @@ function applyTheme(theme) {
 
 async function enterApp() {
   state.user = await api("/api/v1/auth/me");
-  $("user-label").textContent = `${state.user.display_name} (${state.user.email})`;
+  const avatar = $("avatar-btn");
+  if (avatar) {
+    const raw = (state.user.display_name || state.user.email || "R").trim();
+    avatar.textContent = raw.slice(0, 2).toUpperCase();
+    avatar.title = `${state.user.display_name} (${state.user.email})`;
+  }
   $("login-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
   await checkApiHealth();
+  await refreshProjectsCache();
   await navigate(state.page);
 }
 
@@ -1679,13 +2177,22 @@ async function submitPrimaryLogin(extra = {}) {
 
 function wireEvents() {
   applyTheme(localStorage.getItem("rakshika_theme") || "light");
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
   $("theme-toggle")?.addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme") || "dark";
+    const cur = document.documentElement.getAttribute("data-theme") || "light";
     applyTheme(cur === "dark" ? "light" : "dark");
   });
-  $("menu-open")?.addEventListener("click", () => $("sidebar")?.classList.add("open"));
-  $("menu-close")?.addEventListener("click", () => $("sidebar")?.classList.remove("open"));
-  document.querySelectorAll("#navigation .nav-item").forEach((btn) => {
+  $("menu-open")?.addEventListener("click", openDrawer);
+  $("menu-close")?.addEventListener("click", closeDrawer);
+  $("drawer-backdrop")?.addEventListener("click", closeDrawer);
+  $("back-to-more")?.addEventListener("click", () => navigate("more"));
+  $("avatar-btn")?.addEventListener("click", () => navigate("settings"));
+  $("drawer-new-btn")?.addEventListener("click", () => navigate("projects"));
+  $("drawer-search-btn")?.addEventListener("click", () => { closeDrawer(); $("cmdk-trigger")?.click(); });
+  $("drawer-settings-btn")?.addEventListener("click", () => navigate("settings"));
+  document.querySelectorAll("#navigation .nav-item, #bottom-nav .bottom-tab").forEach((btn) => {
     btn.addEventListener("click", () => navigate(btn.dataset.page));
   });
 
@@ -1863,17 +2370,19 @@ window.addEventListener("DOMContentLoaded", async () => {
 // Power-User Command Palette (Ctrl+K / Cmd+K) + Instant Local RAG Jump
 // ---------------------------------------------------------------------------
 const CMDK_COMMANDS = [
-  { group: "Navigate", label: "Research Dashboard", hint: "Overview", run: () => navigate("dashboard") },
-  { group: "Navigate", label: "Research Projects", hint: "Plan & RQs", run: () => navigate("projects") },
-  { group: "Navigate", label: "Literature Review", hint: "DOI / arXiv / Matrix", run: () => navigate("literature") },
-  { group: "Navigate", label: "Raksha AI", hint: "AI Research Assistant", run: () => navigate("ai") },
-  { group: "Navigate", label: "Research Notes", hint: "Evidence KB", run: () => navigate("notes") },
-  { group: "Navigate", label: "Experiments", hint: "Runs & Compare", run: () => navigate("experiments") },
-  { group: "Navigate", label: "Research Data", hint: "Datasets", run: () => navigate("datasets") },
-  { group: "Navigate", label: "Analysis & Visualization", hint: "SVG Charts", run: () => navigate("analysis") },
-  { group: "Navigate", label: "Research Papers", hint: "Editor & Overleaf", run: () => navigate("papers") },
-  { group: "Navigate", label: "Research Library", hint: "Encrypted Files", run: () => navigate("library") },
-  { group: "Navigate", label: "Research Settings", hint: "MFA & Providers", run: () => navigate("settings") },
+  { group: "Navigate", label: "Home", hint: "Subject Research Feed", run: () => navigate("home") },
+  { group: "Navigate", label: "Raksha AI", hint: "Grounded Research Chat", run: () => navigate("ai") },
+  { group: "Navigate", label: "More", hint: "All Tools & Settings", run: () => navigate("more") },
+  { group: "Tools", label: "Research Projects", hint: "Plan & RQs", run: () => navigate("projects") },
+  { group: "Tools", label: "Literature Review", hint: "DOI / arXiv / Matrix", run: () => navigate("literature") },
+  { group: "Tools", label: "Research Notes", hint: "Evidence KB", run: () => navigate("notes") },
+  { group: "Tools", label: "Experiments", hint: "Runs & Compare", run: () => navigate("experiments") },
+  { group: "Tools", label: "Research Data", hint: "Datasets", run: () => navigate("datasets") },
+  { group: "Tools", label: "Analysis & Visualization", hint: "SVG Charts", run: () => navigate("analysis") },
+  { group: "Tools", label: "Research Papers", hint: "Editor & Overleaf", run: () => navigate("papers") },
+  { group: "Tools", label: "Research Library", hint: "Encrypted Files", run: () => navigate("library") },
+  { group: "Tools", label: "Research Settings", hint: "MFA & Providers", run: () => navigate("settings") },
+  { group: "App", label: "Install Rakshika App", hint: "PWA standalone install", run: triggerPwaInstall },
   {
     group: "Preferences",
     label: "Toggle Light / Dark Theme",
@@ -1967,7 +2476,7 @@ function wireCommandPalette() {
       else closePalette();
     } else if (e.key === "Escape") {
       if (!backdrop.classList.contains("hidden")) closePalette();
-      $("sidebar")?.classList.remove("open");
+      closeDrawer();
     }
   });
 }

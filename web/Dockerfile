@@ -11,7 +11,7 @@ ENV API_UPSTREAM=http://api:8000 \
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY default.conf.template /etc/nginx/templates/default.conf.template
-COPY index.html styles.css app.js offline-vault.js manifest.webmanifest sw.js /usr/share/nginx/html/
+COPY index.html styles.css app.js offline-vault.js manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png /usr/share/nginx/html/
 
 USER nginx
 EXPOSE 8080

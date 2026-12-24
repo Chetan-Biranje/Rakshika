@@ -842,8 +842,6 @@ async function loadProjects() {
       list.append(card);
     }
   }
-  applyFilter.addEventListener("click", () => render().catch((e) => showToast(e.message, true)));
-  noteFilter.addEventListener("change", () => render().catch((e) => showToast(e.message, true)));
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();

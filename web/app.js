@@ -984,17 +984,44 @@ async function loadLiterature() {
   const head = node("div", "section-head");
   head.append(node("h2", "", "References"));
   const actions = node("div", "actions");
+  const gapBtn = node("button", "secondary", "Detect Research Gaps");
+  const gapPanel = node("div", "panel hidden");
+  gapBtn.addEventListener("click", async () => {
+    try {
+      const g = await api("/api/v1/research/gap-analysis");
+      gapPanel.classList.remove("hidden");
+      gapPanel.replaceChildren(
+        node("h2", "", `Research Gap Report (${g.total_sources} source(s))`),
+      );
+      const metrics = node("div", "meta-row");
+      metrics.append(
+        badge(`Missing DOI: ${g.missing_doi}`),
+        badge(`Missing Abstract: ${g.missing_abstract}`),
+        badge(`Missing Venue: ${g.missing_venue}`),
+      );
+      gapPanel.append(metrics);
+      const glist = node("div", "list");
+      glist.style.marginTop = "10px";
+      for (const line of g.gaps || []) {
+        glist.append(node("div", "notice", line));
+      }
+      if (!g.gaps?.length) glist.append(empty("No obvious metadata or recency gaps detected."));
+      gapPanel.append(glist);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
   const bibBtn = node("button", "secondary", "Export BibTeX (.bib)");
   bibBtn.addEventListener("click", () => downloadFile("/api/v1/research/sources/export?format=bibtex", "rakshika-references.bib").catch((e) => showToast(e.message, true)));
   const risBtn = node("button", "secondary", "Export RIS (.ris)");
   risBtn.addEventListener("click", () => downloadFile("/api/v1/research/sources/export?format=ris", "rakshika-references.ris").catch((e) => showToast(e.message, true)));
-  actions.append(bibBtn, risBtn);
+  actions.append(gapBtn, bibBtn, risBtn);
   head.append(actions);
 
   const panel = node("div", "panel");
   const list = node("div", "list");
   const matrixWrap = node("div", "table-wrap");
-  panel.append(head, list, node("h2", "", "Literature Comparison Matrix"), matrixWrap);
+  panel.append(head, gapPanel, list, node("h2", "", "Literature Comparison Matrix"), matrixWrap);
   content.append(panel);
 
   async function render() {
@@ -2101,7 +2128,54 @@ async function loadPapers() {
         const st = zipStyleSel.value;
         downloadFile(`/api/v1/research/papers/${p.id}/export?format=latex&style=${st}`, `${p.id}-${st}.tex`).catch((e) => showToast(e.message, true));
       });
-      actions.append(zipStyleSel);
+      const auditBtn = node("button", "secondary", "Claim Audit");
+      auditBtn.addEventListener("click", async () => {
+        try {
+          const a = await api(`/api/v1/research/papers/${p.id}/claim-audit`);
+          detailPanel.classList.remove("hidden");
+          detailPanel.replaceChildren(
+            node("h2", "", `Claim → Evidence Proof Check: ${p.title}`),
+          );
+          const m = node("div", "meta-row");
+          m.append(
+            badge(`Proof Score: ${a.proof_score}%`, a.proof_score >= 80 ? "pass" : "review"),
+            badge(`Cited: ${a.cited_claims}/${a.total_claims}`),
+            badge(`Needs Citation: ${a.uncited_claims}`, a.uncited_claims > 0 ? "fail" : "pass"),
+          );
+          detailPanel.append(m);
+          if (a.missing_citation_keys?.length) {
+            detailPanel.append(node("div", "notice", `Missing BibTeX keys referenced in text: ${a.missing_citation_keys.join(", ")}`));
+          }
+          const clist = node("div", "list");
+          clist.style.marginTop = "10px";
+          for (const it of a.items || []) {
+            const c = node("div", "list-card");
+            const inf = node("div");
+            inf.append(node("h3", "", `${it.section} · ${it.status === "cited" ? "Cited" : "Needs Citation"}`), node("p", "", it.sentence));
+            c.append(inf, badge(it.status === "cited" ? "cited" : "fail"));
+            clist.append(c);
+          }
+          if (!a.items?.length) clist.append(empty("No quantitative or causal claim sentences detected yet."));
+          detailPanel.append(clist);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+      const rev2Btn = node("button", "secondary", "Reviewer #2");
+      rev2Btn.addEventListener("click", async () => {
+        state.pendingRakshaPrompt =
+          `Act as a strict IEEE/ACM Reviewer #2. Audit this draft paper ("${p.title}") for missing baselines, unsupported claims, threats to validity, weak limitations, and reproducibility gaps.\n\n` +
+          `ABSTRACT:\n${(p.abstract || "").slice(0, 600)}\n\n` +
+          `METHODOLOGY:\n${(p.methodology || "").slice(0, 600)}\n\n` +
+          `RESULTS:\n${(p.results || "").slice(0, 600)}`;
+        await navigate("ai");
+      });
+      const reproBtn = node("button", "secondary", "Repro Bundle (.zip)");
+      reproBtn.addEventListener("click", () => {
+        const st = zipStyleSel.value;
+        downloadFile(`/api/v1/research/papers/${p.id}/reproducibility-bundle?style=${st}`, `rakshika-repro-${p.id}.zip`).catch((e) => showToast(e.message, true));
+      });
+      actions.append(auditBtn, rev2Btn, reproBtn, zipStyleSel);
       const del = node("button", "danger", "Delete");
       del.addEventListener("click", async () => {
         try {

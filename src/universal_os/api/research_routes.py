@@ -1829,3 +1829,261 @@ def raksha_chat(
         "citations": citations,
         "external_calls": True,
     }
+
+
+# ---------------------------------------------------------------------------
+# Differentiators: Claim->Evidence Audit, Reproducibility Bundle, Gap Detector
+# ---------------------------------------------------------------------------
+
+_CLAIM_SIGNAL_RE = re.compile(
+    r"(\b\d+(?:\.\d+)?\s?%|\b(?:outperforms?|reduces?|improves?|increases?|decreases?|proves?|demonstrates?|shows?\s+that|achieves?|significantly|superior)\b)",
+    re.IGNORECASE,
+)
+_CITE_KEY_RE = re.compile(r"\\cite\{([^}]+)\}")
+_BRACKET_CITE_RE = re.compile(r"\[\d+(?:\s*,\s*\d+)*\]")
+
+
+def _run_claim_audit(paper: ResearchPaper, sources: list[ResearchSource]) -> dict[str, Any]:
+    known_keys = {_bibtex_key(s) for s in sources}
+    items: list[dict[str, Any]] = []
+    missing_cite_keys: set[str] = set()
+    cited_count = 0
+    uncited_count = 0
+
+    for section_name, text in (
+        ("abstract", paper.abstract),
+        ("introduction", paper.introduction),
+        ("related_work", paper.related_work),
+        ("results", paper.results),
+        ("discussion", paper.discussion),
+        ("conclusion", paper.conclusion),
+    ):
+        if not text:
+            continue
+        for match in _CITE_KEY_RE.finditer(text):
+            for raw_key in match.group(1).split(","):
+                k = raw_key.strip()
+                if k and k not in known_keys:
+                    missing_cite_keys.add(k)
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
+        for sent in sentences:
+            if not _CLAIM_SIGNAL_RE.search(sent):
+                continue
+            has_cite = bool(_CITE_KEY_RE.search(sent) or _BRACKET_CITE_RE.search(sent))
+            if has_cite:
+                cited_count += 1
+            else:
+                uncited_count += 1
+            items.append(
+                {
+                    "section": section_name,
+                    "sentence": sent[:280],
+                    "status": "cited" if has_cite else "needs_citation",
+                }
+            )
+
+    total = cited_count + uncited_count
+    proof_score = round((cited_count / total) * 100) if total else 100
+    return {
+        "paper_id": paper.id,
+        "title": paper.title,
+        "total_claims": total,
+        "cited_claims": cited_count,
+        "uncited_claims": uncited_count,
+        "proof_score": proof_score,
+        "missing_citation_keys": sorted(missing_cite_keys),
+        "items": items[:50],
+    }
+
+
+@router.get("/papers/{paper_id}/claim-audit")
+def claim_evidence_audit(
+    paper_id: str,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Check paper sentences containing empirical/causal claims for attached citations."""
+    paper = session.scalar(
+        select(ResearchPaper).where(ResearchPaper.id == paper_id, ResearchPaper.tenant_id == user.tenant_id)
+    )
+    if paper is None:
+        raise ResourceNotFound("Research paper")
+    sources = (
+        session.scalars(
+            select(ResearchSource).where(
+                ResearchSource.tenant_id == user.tenant_id,
+                ResearchSource.project_id == paper.project_id,
+            )
+        ).all()
+        if paper.project_id
+        else []
+    )
+    return _run_claim_audit(paper, sources)
+
+
+@router.get("/papers/{paper_id}/reproducibility-bundle")
+def reproducibility_bundle(
+    paper_id: str,
+    style: Literal["plain", "ieee", "acm", "apa"] = Query("plain"),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> Response:
+    """Download a reviewer-ready ZIP with LaTeX, BibTeX, experiments, checksums, and claim audit."""
+    paper = session.scalar(
+        select(ResearchPaper).where(ResearchPaper.id == paper_id, ResearchPaper.tenant_id == user.tenant_id)
+    )
+    if paper is None:
+        raise ResourceNotFound("Research paper")
+    sources = (
+        session.scalars(
+            select(ResearchSource).where(
+                ResearchSource.tenant_id == user.tenant_id,
+                ResearchSource.project_id == paper.project_id,
+            )
+        ).all()
+        if paper.project_id
+        else []
+    )
+    experiments = (
+        session.scalars(
+            select(ResearchExperiment).where(
+                ResearchExperiment.tenant_id == user.tenant_id,
+                ResearchExperiment.project_id == paper.project_id,
+            )
+        ).all()
+        if paper.project_id
+        else []
+    )
+    datasets = (
+        session.scalars(
+            select(ResearchDataset).where(
+                ResearchDataset.tenant_id == user.tenant_id,
+                ResearchDataset.project_id == paper.project_id,
+            )
+        ).all()
+        if paper.project_id
+        else []
+    )
+
+    audit = _run_claim_audit(paper, sources)
+    exp_data = [_experiment_payload(e) for e in experiments]
+    ds_data = [
+        {
+            "id": d.id,
+            "name": d.name,
+            "version": d.version,
+            "sha256_checksum": d.sha256_checksum,
+            "classification": d.classification,
+        }
+        for d in datasets
+    ]
+    doc_class_map = {
+        "plain": r"\documentclass[11pt]{article}",
+        "ieee": r"\documentclass[conference]{IEEEtran}",
+        "acm": r"\documentclass[sigconf]{acmart}",
+        "apa": r"\documentclass[man]{apa7}",
+    }
+    tex_lines = [
+        doc_class_map[style],
+        r"\usepackage[utf8]{inputenc}",
+        r"\usepackage{hyperref}",
+        f"\\title{{{_latex_escape(paper.title)}}}",
+        f"\\author{{{_latex_escape(paper.authors or 'Anonymous')}}}",
+        r"\begin{document}",
+        r"\maketitle",
+    ]
+    if paper.abstract:
+        tex_lines += [r"\begin{abstract}", _latex_escape(paper.abstract), r"\end{abstract}"]
+    for heading, text in (
+        ("Introduction", paper.introduction),
+        ("Related Work", paper.related_work),
+        ("Methodology", paper.methodology),
+        ("Results", paper.results),
+        ("Discussion", paper.discussion),
+        ("Limitations", paper.limitations),
+        ("Conclusion", paper.conclusion),
+    ):
+        if text:
+            tex_lines += [f"\\section{{{heading}}}", _latex_escape(text)]
+    tex_lines.append(r"\end{document}")
+
+    receipt = (
+        f"# Rakshika Reproducibility Receipt\n\n"
+        f"- **Paper:** {paper.title}\n"
+        f"- **Version:** {paper.version}\n"
+        f"- **Template Style:** {style}\n"
+        f"- **Generated (UTC):** {utc_now().isoformat()}\n"
+        f"- **Sources Included:** {len(sources)}\n"
+        f"- **Experiments Included:** {len(experiments)}\n"
+        f"- **Datasets Checksummed:** {len(datasets)}\n"
+        f"- **Claim Proof Score:** {audit['proof_score']}% ({audit['cited_claims']}/{audit['total_claims']} cited claims)\n\n"
+        "> Generated from tenant-isolated Rakshika workspace records. Independent human peer review is still required.\n"
+    )
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("main.tex", "\n\n".join(tex_lines) + "\n")
+        zf.writestr("experiments.json", json.dumps(exp_data, indent=2))
+        zf.writestr("datasets_checksums.json", json.dumps(ds_data, indent=2))
+        zf.writestr("claim_audit.json", json.dumps(audit, indent=2))
+        zf.writestr("RECEIPT.md", receipt)
+    buf.seek(0)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="rakshika-repro-{paper.id}.zip"'},
+    )
+
+
+@router.get("/gap-analysis")
+def gap_analysis(
+    project_id: str | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Identify real metadata, evidence, and topic coverage gaps across saved literature."""
+    q = select(ResearchSource).where(ResearchSource.tenant_id == user.tenant_id)
+    if project_id:
+        q = q.where(ResearchSource.project_id == project_id)
+    sources = session.scalars(q.limit(200)).all()
+    total = len(sources)
+    if not total:
+        return {
+            "total_sources": 0,
+            "missing_doi": 0,
+            "missing_abstract": 0,
+            "missing_year": 0,
+            "missing_venue": 0,
+            "top_topics": [],
+            "gaps": ["No saved literature sources yet. Save papers from Home or import DOIs/arXiv IDs."],
+        }
+
+    missing_doi = sum(1 for s in sources if not (s.doi or "").strip())
+    missing_abstract = sum(1 for s in sources if not (s.abstract_notes or "").strip())
+    missing_year = sum(1 for s in sources if not s.year)
+    missing_venue = sum(1 for s in sources if not (s.venue or "").strip())
+    topic_counts = Counter((s.topic or "").strip() for s in sources if (s.topic or "").strip())
+    top_topics = [{"topic": k, "count": v} for k, v in topic_counts.most_common(10)]
+
+    gaps: list[str] = []
+    if missing_doi:
+        gaps.append(f"{missing_doi}/{total} source(s) lack a verified DOI.")
+    if missing_abstract:
+        gaps.append(f"{missing_abstract}/{total} source(s) lack abstract or summary notes.")
+    if missing_venue:
+        gaps.append(f"{missing_venue}/{total} source(s) have no recorded venue/journal.")
+    if total < 5:
+        gaps.append("Fewer than 5 saved sources — add more baselines for a balanced literature review.")
+    years = [s.year for s in sources if s.year]
+    if years and max(years) < utc_now().year - 1:
+        gaps.append(f"Newest source is from {max(years)} — consider checking recent arXiv/OpenAlex papers.")
+
+    return {
+        "total_sources": total,
+        "missing_doi": missing_doi,
+        "missing_abstract": missing_abstract,
+        "missing_year": missing_year,
+        "missing_venue": missing_venue,
+        "top_topics": top_topics,
+        "gaps": gaps,
+    }

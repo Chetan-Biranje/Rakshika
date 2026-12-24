@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     auth_rate_limit_enabled: bool = True
     auth_rate_limit_max_attempts: int = Field(default=15, ge=1, le=1000)
     auth_rate_limit_window_seconds: int = Field(default=60, ge=10, le=3600)
+    allow_public_signup: bool = True
     storage_local_dir: str = "./data/documents"
     allowed_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]

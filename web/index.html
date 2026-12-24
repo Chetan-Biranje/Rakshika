@@ -56,8 +56,33 @@
 
         <button id="login-submit" class="primary login-submit" type="submit">Sign In</button>
 
-        <div class="login-aux">
+        <div class="login-aux" style="gap: 14px; flex-wrap: wrap;">
+          <button id="create-account-link" class="link-btn" type="button">Create Account</button>
+          <span class="muted" aria-hidden="true">·</span>
           <button id="forgot-password-link" class="link-btn" type="button">Forgot Password?</button>
+        </div>
+      </form>
+
+      <form id="register-form" class="hidden" novalidate>
+        <p class="muted mfa-desc">Create your own private, isolated research workspace.</p>
+        <label class="login-field">
+          <span>Full Name</span>
+          <input id="reg-name" type="text" autocomplete="name" required placeholder="Your name">
+        </label>
+        <label class="login-field">
+          <span>Email Address</span>
+          <input id="reg-email" type="email" autocomplete="email" required placeholder="name@example.com">
+        </label>
+        <label class="login-field">
+          <span>Password (min. 10 characters)</span>
+          <div class="password-wrap">
+            <input id="reg-password" type="password" autocomplete="new-password" required placeholder="Create a strong password">
+            <button id="toggle-reg-password" class="pw-toggle" type="button" aria-label="Show password">Show</button>
+          </div>
+        </label>
+        <button id="register-submit" class="primary login-submit" type="submit">Create Account</button>
+        <div class="login-aux">
+          <button id="register-back-btn" class="link-btn" type="button">Already have an account? Sign In</button>
         </div>
       </form>
 

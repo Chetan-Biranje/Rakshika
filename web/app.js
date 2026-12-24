@@ -2139,12 +2139,20 @@ let pendingAuth = null;
 
 function setLoginMode(mode) {
   $("login-form")?.classList.toggle("hidden", mode !== "login");
+  $("register-form")?.classList.toggle("hidden", mode !== "register");
   $("mfa-form")?.classList.toggle("hidden", mode !== "mfa");
   $("forgot-form")?.classList.toggle("hidden", mode !== "forgot");
   $("login-error").textContent = "";
   const heading = $("login-heading");
   if (heading) {
-    heading.textContent = mode === "mfa" ? "Verify Your Identity" : mode === "forgot" ? "Password Recovery" : "Welcome Back";
+    heading.textContent =
+      mode === "register"
+        ? "Create Your Account"
+        : mode === "mfa"
+          ? "Verify Your Identity"
+          : mode === "forgot"
+            ? "Password Recovery"
+            : "Welcome Back";
   }
 }
 
@@ -2205,6 +2213,53 @@ function wireEvents() {
     pw.type = show ? "text" : "password";
     btn.textContent = show ? "Hide" : "Show";
     btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+
+  // Create Account / Register navigation & submit
+  $("create-account-link")?.addEventListener("click", () => setLoginMode("register"));
+  $("register-back-btn")?.addEventListener("click", () => setLoginMode("login"));
+  $("toggle-reg-password")?.addEventListener("click", () => {
+    const pw = $("reg-password");
+    const btn = $("toggle-reg-password");
+    if (!pw || !btn) return;
+    const show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    btn.textContent = show ? "Hide" : "Show";
+    btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+  $("register-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("login-error").textContent = "";
+    const displayName = $("reg-name").value.trim();
+    const email = $("reg-email").value.trim();
+    const password = $("reg-password").value;
+    if (displayName.length < 2) { $("login-error").textContent = "Enter your full name."; return; }
+    if (password.length < 10) { $("login-error").textContent = "Password must be at least 10 characters."; return; }
+    const btn = $("register-submit");
+    if (btn) { btn.disabled = true; btn.textContent = "Creating account…"; }
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ display_name: displayName, email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = typeof data.detail === "string"
+          ? data.detail
+          : Array.isArray(data.detail)
+            ? data.detail[0]?.msg || "Registration failed."
+            : "Registration failed.";
+        throw new Error(msg);
+      }
+      saveTokens(data.access_token, data.refresh_token);
+      await enterApp();
+      showToast("Welcome to Rakshika! Your private research workspace is ready.");
+    } catch (err) {
+      $("login-error").textContent = err.message;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Create Account"; }
+    }
   });
 
   // Forgot password & MFA navigation

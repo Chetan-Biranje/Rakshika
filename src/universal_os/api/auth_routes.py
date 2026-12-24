@@ -1,4 +1,5 @@
-"""Tenant-scoped authentication endpoints. Account creation is intentionally not public."""
+"""Tenant-scoped authentication endpoints with optional isolated self-service signup."""
+import re
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from secrets import token_urlsafe
@@ -32,7 +33,17 @@ from universal_os.google_oauth import (
     validate_callback_state,
     verify_google_id_token,
 )
-from universal_os.models import ApiKey, AuthSession, RevokedAccessToken, Tenant, User, UserMfa, utc_now
+from universal_os.models import (
+    ApiKey,
+    AuthSession,
+    Permission,
+    RevokedAccessToken,
+    Role,
+    Tenant,
+    User,
+    UserMfa,
+    utc_now,
+)
 from universal_os.identity_sessions import (
     RefreshRejected, create_session, revoke_session, revoke_user_sessions, rotate_refresh,
 )
@@ -82,6 +93,94 @@ def _enforce_rate_limit(request: Request, scope: str, identity: str = "") -> Non
             detail={"code": "RATE_LIMITED", "message": "Too many authentication attempts. Try again later."},
             headers={"Retry-After": str(retry_after)},
         )
+
+
+class RegisterRequest(BaseModel):
+    display_name: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+    password: str = Field(min_length=10, max_length=1024)
+
+
+@router.get("/signup/status")
+def signup_status() -> dict[str, bool]:
+    """Expose whether self-service workspace registration is enabled."""
+    return {"enabled": bool(get_settings().allow_public_signup)}
+
+
+@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+def register(payload: RegisterRequest, request: Request, session: Session = Depends(get_session)) -> TokenResponse:
+    """Create a brand-new isolated personal research workspace and account.
+
+    Never joins an existing tenant by email domain or slug.
+    """
+    settings = get_settings()
+    if not settings.allow_public_signup:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public registration is disabled on this server.",
+        )
+    email = str(payload.email).strip().lower()
+    display_name = " ".join(payload.display_name.split())
+    if len(display_name) < 2:
+        raise HTTPException(status_code=422, detail="Full name must be at least 2 characters.")
+    _enforce_rate_limit(request, "register", email)
+
+    existing = session.scalar(select(User.id).where(User.email == email))
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists. Please sign in instead.",
+        )
+
+    raw_prefix = re.sub(r"[^a-z0-9]+", "-", email.split("@", 1)[0]).strip("-")[:24] or "researcher"
+    tenant_slug = f"ws-{raw_prefix}-{uuid4().hex[:8]}"
+    tenant = Tenant(name=f"{display_name}'s Workspace", slug=tenant_slug)
+    session.add(tenant)
+    session.flush()
+
+    role = Role(tenant_id=tenant.id, name="Tenant Administrator")
+    session.add(role)
+    session.flush()
+    permission = session.scalar(select(Permission).where(Permission.key == "*"))
+    if permission is None:
+        permission = Permission(
+            key="*",
+            description="Tenant administrator wildcard permission, scoped through tenant roles.",
+        )
+        session.add(permission)
+        session.flush()
+    role.permissions.append(permission)
+
+    user = User(
+        tenant_id=tenant.id,
+        email=email,
+        password_hash=hash_password(payload.password),
+        display_name=display_name,
+        is_superuser=False,
+    )
+    user.roles.append(role)
+    session.add(user)
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists. Please sign in instead.",
+        ) from exc
+
+    record, raw = create_session(session, user)
+    write_audit_event(
+        session,
+        tenant_id=tenant.id,
+        actor_user_id=user.id,
+        action="auth.register.succeeded",
+        resource_type="user",
+        resource_id=user.id,
+        metadata={"ip": client_ip(request), "tenant_slug": tenant.slug},
+    )
+    session.commit()
+    return session_tokens(record, raw)
 
 
 @router.post("/login", response_model=TokenResponse)

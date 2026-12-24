@@ -1,0 +1,7 @@
+# Fabrication materials — development preview
+
+This append-only transfer ledger issues material from the global unallocated, unreserved inventory pool to an in-progress fabrication order. An issue reduces global inventory. A return references one original issue on the same order and restores unused quantity to the unallocated pool. Cumulative returns cannot exceed the original issue. Both operations require D17 and D06 manage permissions; listing requires both read permissions. Order version and inventory version are claimed in the same transaction; transfer, audit, and inventory updates commit together. Duplicate tenant references are rejected.
+
+Endpoints: GET /api/v1/fabrication/work-orders/{id}/materials, POST /{id}/materials/issue and POST /{id}/materials/return under the same work-order prefix. Both writes require reference, quantity, expected_version, expected_stock_version; issues also require inventory_id, returns require issue_id. Returns allowed on in-progress or completed orders. D17 browser screen links to the material ledger. Migration 0019 follows 0018.
+
+Use synthetic records until verification. This is not a bill of materials, inventory valuation, accounting journal, physical site stock ledger, consumption/waste certification, or named-warehouse issue system. Warehouse allocations and sales reservations are preserved. Site-level authorization, job-card-specific consumption, quality acceptance and real client pilot remain pending. CI and independent review required before merge or deployment.

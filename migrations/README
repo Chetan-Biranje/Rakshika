@@ -1,0 +1,10 @@
+Universal-OS database migrations.
+
+Apply the current schema with:
+    alembic upgrade head
+
+Review SQL before production use:
+    alembic upgrade head --sql
+
+Downgrade one revision only as part of a reviewed recovery plan:
+    alembic downgrade -1

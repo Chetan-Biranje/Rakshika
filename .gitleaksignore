@@ -1,0 +1,6 @@
+# Gitleaks false-positive allowlist for synthetic unit-test placeholder literal in commit eec8b3c
+# (test_safe_key_migration_from_legacy_jwt_derived_and_previous_data_key).
+eec8b3c10e52acee72a4b87dce0a0a4925e0471f:tests/test_security_hardening_phase12.py:generic-api-key:271
+# Synthetic placeholder JWT in commit d849a706f4c261aac2ea031a9b2dfd892fdae535.
+d849a706f4c261aac2ea031a9b2dfd892fdae535:tests/test_security_ai_storage_hardening.py:jwt:84
+d849a706f4c261aac2ea031a9b2dfd892fdae535:tests/test_security_ai_storage_hardening.py:jwt:85

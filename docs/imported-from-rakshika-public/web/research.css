@@ -1,0 +1,137 @@
+.rakshika-page {
+  color: #252039;
+  background: radial-gradient(ellipse at top, #f2e8fa, transparent 55%), #faf4ed;
+  --accent: #5624a5;
+  --border: #e6dbe9;
+}
+.rakshika-page [hidden] { display: none; }
+.research-shell { width: min(100% - 2rem, 56rem); margin: 1rem auto 0; padding-bottom: 7rem; }
+.research-shell a { color: var(--accent); }
+.research-header, .view-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.research-header { margin-bottom: 1rem; }
+.rakshika-brand { font-size: clamp(1.15rem, 4vw, 1.5rem); font-weight: 800; text-decoration: none; }
+.rakshika-brand span { color: #8650cc; }
+.view-heading { padding: clamp(1rem, 4vw, 2rem); }
+.view-heading h1 { margin: 0; font-size: clamp(2rem, 7vw, 3rem); letter-spacing: -.04em; }
+.view-heading p { margin: .4rem 0 0; color: #51485f; }
+.view-icon { flex: none; font-size: clamp(2rem, 8vw, 4rem); }
+.research-shell [data-view] {
+  border: 1px solid var(--border);
+  background: #fffcf9;
+  border-radius: 1.6rem;
+  padding: .35rem clamp(.6rem, 2.5vw, 1.25rem) 1rem;
+  box-shadow: 0 10px 32px #593a7920;
+}
+.workspace-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: 0 .3rem 1rem; }
+.workspace-cards a { display: grid; align-content: start; gap: .25rem; padding: clamp(.65rem, 3vw, 1.35rem); border-radius: 1rem; text-decoration: none; color: #252039; background: #eee4fc; }
+.workspace-cards a:nth-child(2) { background: #e3f3ea; }
+.workspace-cards a:nth-child(3) { background: #faeedc; }
+.workspace-cards a:nth-child(4) { background: #f8e8ee; }
+.tool-art {
+  display: block;
+  width: clamp(3.8rem, 16vw, 6rem);
+  aspect-ratio: 1;
+  background: url("/research-icons.webp") no-repeat;
+  background-size: 200% 200%;
+}
+.tool-art-project { background-position: left top; }
+.tool-art-sources { background-position: right top; }
+.tool-art-evidence { background-position: left bottom; }
+.tool-art-findings { background-position: right bottom; }
+.workspace-cards small { color: #51485f; }
+@media (min-width: 48rem) { .workspace-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.research-shell section, #citation { padding: clamp(.9rem, 3vw, 1.5rem); background: #fffdfa; border: 1px solid var(--border); border-radius: 1.1rem; color: #252039; }
+.research-shell section { margin: .65rem .3rem; scroll-margin-top: .75rem; }
+.research-shell section h2 { margin: 0 0 .65rem; }
+.research-shell li { white-space: pre-wrap; overflow-wrap: anywhere; padding-block: .25rem; }
+.research-shell .muted, .research-shell .field { color: #51485f; }
+.research-shell .field input, .research-shell .field textarea, .research-shell .field select {
+  color: #252039; background: #faf6fc; border-color: #d7c8e1; width: 100%; min-width: 0;
+}
+.research-shell button { padding: .6rem .8rem; color: white; background: var(--accent); border: 1px solid var(--accent); border-radius: .7rem; }
+.research-shell button:disabled { opacity: .55; cursor: default; }
+.research-shell :focus-visible { outline: 2px solid #7d44cb; outline-offset: 3px; }
+.workspace-tabs {
+  position: fixed; left: 50%; bottom: max(.6rem, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(calc(100% - 1.5rem), 34rem); z-index: 1;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border); border-radius: 1.25rem; padding: .25rem .4rem;
+  background: #fffcf9; box-shadow: 0 8px 30px #593a7926;
+}
+.workspace-tabs a { display: grid; justify-items: center; padding: .35rem .1rem; border-bottom: 3px solid transparent; color: #51485f; text-decoration: none; font-size: .85rem; }
+.workspace-tabs a span { font-size: 1.25rem; line-height: 1.1; }
+.workspace-tabs a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.activity-list { list-style: none; padding: 0; }
+.activity-list li { display: flex; justify-content: space-between; padding: .75rem .9rem; margin: .35rem 0; background: #f3ebfa; border-radius: .65rem; }
+#citation { width: min(100% - 2rem, 35rem); }
+#citation form { display: inline; }
+#citation::backdrop { background: #29203abb; }
+
+/* Keep the phone launcher roomy without changing the desktop grid. */
+@media (max-width: 47.999rem) {
+  .workspace-cards { gap: clamp(.65rem, 3vw, 1rem); }
+  .workspace-cards a {
+    min-block-size: 8.25rem;
+    grid-template-rows: auto auto 1fr;
+    padding: .85rem;
+    border-radius: 1.2rem;
+  }
+  .workspace-cards strong { grid-row: 1; }
+  .workspace-cards small { grid-row: 2; }
+  .workspace-cards .tool-art {
+    grid-row: 3;
+    align-self: end;
+    justify-self: start;
+  }
+}
+
+.research-brand-group, .research-menu-heading {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.research-shell .research-menu-toggle {
+  background: #eee4fc;
+  color: var(--accent);
+  border-color: var(--border);
+  white-space: nowrap;
+}
+#research-menu {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(22rem, calc(100% - 1.25rem));
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 1.25rem;
+  color: #252039;
+  background: #fffcf9;
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0 1.5rem 1.5rem 0;
+  box-shadow: 0 12px 32px #593a7925;
+}
+#research-menu::backdrop { background: #29203a66; }
+.research-menu-heading { justify-content: space-between; }
+.research-menu-heading h2 { font-size: 1.15rem; }
+#research-menu nav { display: grid; gap: .5rem; margin-top: 1rem; }
+#research-menu nav a {
+  padding: .8rem;
+  background: #f3ebfa;
+  border-radius: .65rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (max-width: 24rem) {
+  .research-header { flex-wrap: wrap; gap: .55rem; }
+}
+
+.research-home { display: grid; align-content: center; min-height: min(34rem, 68svh); }
+.research-composer { margin-inline: .5rem; padding: .9rem; background: #f1e8fa; border-radius: 1.15rem; }
+.research-composer .field { margin-top: 0; }
+.research-composer [role="status"]:empty, .review-conversation:empty { display: none; }
+.review-conversation { display: grid; gap: .65rem; margin-bottom: 1.25rem; }
+.review-message { width: fit-content; max-width: min(100%, 42rem); padding: .7rem 1rem; border-radius: .9rem; background: #f4edf8; }
+.review-message.from-researcher { justify-self: end; background: #e9e0fa; }
+.review-message p { margin: .25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

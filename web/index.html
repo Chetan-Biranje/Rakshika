@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Rakshika — AI-Powered Research Platform">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Rakshika — AI-Powered Research Platform</title>
+</head>
+<body>
+  <div id="login-view" class="login-shell">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">R</div>
+          <span class="brand-wordmark">Rakshika</span>
+        </div>
+        <p class="login-subtitle">AI-Powered Research Platform</p>
+        <h1 id="login-heading" class="login-heading">Welcome Back</h1>
+      </div>
+
+      <form id="login-form" novalidate>
+        <div class="sso-block">
+          <button id="google-login-btn" class="google-btn" type="button" disabled>
+            <svg class="google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.58-5.15 3.58-8.83z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.87-3c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/>
+              <path fill="#FBBC05" d="M5.27 14.29a7.18 7.18 0 0 1 0-4.58v-3.1H1.27a12 12 0 0 0 0 10.78l4-3.1z"/>
+              <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.1c.95-2.85 3.6-4.96 6.73-4.96z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+          <p id="google-login-hint" class="muted sso-hint">Checking Google Sign-In availability…</p>
+        </div>
+
+        <div class="auth-divider"><span>OR</span></div>
+
+        <label class="login-field">
+          <span>Email Address</span>
+          <input id="email" type="email" autocomplete="username" required placeholder="name@example.com">
+        </label>
+
+        <label class="login-field">
+          <span>Password</span>
+          <div class="password-wrap">
+            <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+            <button id="toggle-password" class="pw-toggle" type="button" aria-label="Show password">Show</button>
+          </div>
+        </label>
+
+        <button id="login-submit" class="primary login-submit" type="submit">Sign In</button>
+
+        <div class="login-aux">
+          <button id="forgot-password-link" class="link-btn" type="button">Forgot Password?</button>
+        </div>
+      </form>
+
+      <form id="mfa-form" class="hidden" novalidate>
+        <p class="muted mfa-desc">Two-factor authentication is required. Enter your 6-digit authenticator code or a recovery code.</p>
+        <label class="login-field">
+          <span>Authenticator or Recovery Code</span>
+          <input id="totp-code" autocomplete="one-time-code" required placeholder="123456">
+        </label>
+        <button id="mfa-submit" class="primary login-submit" type="submit">Verify and Sign In</button>
+        <div class="login-aux">
+          <button id="mfa-back-btn" class="link-btn" type="button">Back to Sign In</button>
+        </div>
+      </form>
+
+      <form id="forgot-form" class="hidden" novalidate>
+        <p class="muted mfa-desc">Enter your email address to request password recovery instructions.</p>
+        <label class="login-field">
+          <span>Email Address</span>
+          <input id="forgot-email" type="email" autocomplete="username" required placeholder="name@example.com">
+        </label>
+        <button id="forgot-submit" class="primary login-submit" type="submit">Request Reset</button>
+        <p id="forgot-status" class="muted sso-hint" role="status"></p>
+        <div class="login-aux">
+          <button id="forgot-back-btn" class="link-btn" type="button">Back to Sign In</button>
+        </div>
+      </form>
+
+      <p id="login-error" class="error" role="alert"></p>
+
+      <p class="login-footer-text">Secure Research Workspace</p>
+    </div>
+  </div>
+
+  <div id="app-view" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <span class="brand-mark small" aria-hidden="true">R</span>
+        <div class="brand-text">
+          <strong>Rakshika</strong>
+          <small>Research Platform</small>
+        </div>
+        <button id="menu-close" class="icon-btn mobile-only" type="button" aria-label="Close navigation">✕</button>
+      </div>
+      <nav id="navigation" aria-label="Research navigation">
+        <span class="nav-section">Workspace</span>
+        <button data-page="dashboard" class="nav-item active" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Research Dashboard</button>
+        <button data-page="projects" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Research Projects</button>
+
+        <span class="nav-section">Knowledge</span>
+        <button data-page="literature" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Literature Review</button>
+        <button data-page="ai" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Raksha AI</button>
+        <button data-page="notes" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Research Notes</button>
+        <button data-page="library" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4z"/><path d="M10 4h4v16h-4z"/><path d="M16 4l4 1-2 15-4-1z"/></svg>Research Library</button>
+
+        <span class="nav-section">Lab &amp; Publishing</span>
+        <button data-page="experiments" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6.5L4.8 18A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-3L14 9.5V3"/></svg>Experiments</button>
+        <button data-page="datasets" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Research Data</button>
+        <button data-page="analysis" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>Analysis &amp; Visualization</button>
+        <button data-page="papers" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>Research Papers</button>
+
+        <span class="nav-section">System</span>
+        <button data-page="settings" class="nav-item" type="button"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>Research Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button id="theme-toggle" class="secondary theme-btn" type="button">Switch to Light Theme</button>
+        <span id="user-label" class="muted"></span>
+        <button id="logout" class="nav-item signout-btn" type="button">Sign out</button>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button id="menu-open" class="secondary mobile-only" type="button" aria-label="Open navigation">Menu</button>
+          <div>
+            <p class="eyebrow">RAKSHIKA RESEARCH WORKSPACE</p>
+            <h1 id="page-title">Research Dashboard</h1>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="cmdk-trigger" class="cmdk-btn" type="button" aria-label="Open command palette">
+            <span>Search or jump…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <span id="api-status" class="status-pill">Checking API…</span>
+        </div>
+      </header>
+      <div id="toast-banner" class="toast hidden" role="status" aria-live="polite"></div>
+      <section id="page-content" aria-live="polite"></section>
+    </main>
+  </div>
+  <div id="cmdk-backdrop" class="cmdk-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="cmdk-modal">
+      <div class="cmdk-input-row">
+        <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="cmdk-input" type="text" placeholder="Jump to view, toggle theme, or search research…" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div id="cmdk-list" class="cmdk-list"></div>
+    </div>
+  </div>
+  <script src="/offline-vault.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

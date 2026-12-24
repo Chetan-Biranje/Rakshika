@@ -1,0 +1,7 @@
+# Fabrication quality — development preview
+
+Quantity completion is not quality acceptance. After a completed order, an inspector with D17 read and D11 manage permission can submit a full-quantity inspection, including defect count and findings. The order creator may not inspect their own order. A separate D11 approver with D17 read permission reviews the findings; neither creator nor inspector may approve their own inspection. Acceptance of findings with defects means reinspection required, not quality approval. A reviewed zero-defect inspection yields quality_accepted. Rejected findings or reviewed defects require a documented corrective action before another inspection. The order version serializes every quality mutation. Previous inspection records remain available.
+
+Endpoints: GET and POST /api/v1/fabrication/work-orders/{order_id}/quality; POST /api/v1/fabrication/work-orders/{order_id}/quality/{inspection_id}/decision. Submit reference, checked_quantity, defect_quantity, findings, corrective_action, expected_version. Review decision accepted/rejected, note, expected_version. Migration 0020 follows 0019. D17 web screen exposes the flow.
+
+This is a full-order count and review baseline, not a dimensional measurement system, formal quality standard certification, approved physical rework, sample plan, release certificate, client acceptance, or dispatch gate. Team and site access restrictions and actual rework execution remain pending. Use synthetic data; CI and independent review required before merge or deployment.

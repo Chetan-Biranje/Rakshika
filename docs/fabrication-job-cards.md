@@ -1,0 +1,7 @@
+# Fabrication job cards — development preview
+
+A card allocates a disjoint portion of a work order's piece-count target, not a sequential manufacturing operation for the same pieces. Team codes are labels, not access-control assignments. Use D17 read/manage permissions and tenant scope. Create cards after order approval and before any unallocated direct progress, or add allocations within the remaining target to an order already using cards. Parent and card version comparisons serialize changes; direct order progress is blocked once cards exist. Card progress and order progress are committed in one transaction and audited. Completion means quantity only, not quality acceptance.
+
+Endpoints under /api/v1/fabrication/work-orders/{order_id}/job-cards: GET paginated list; POST allocation (expected_version, reference, operation, team_code, target_quantity); POST /{card_id}/start and /{card_id}/progress (expected_version, expected_card_version; progress also requires quantity). D17 web console includes nested job cards.
+
+Migration 0018 follows 0017. Regression cases exercise unauthorized access, over-allocation, duplicate references, stale versions and aggregate progress. CI verification pending. No material consumption, return, quality inspection, worker assignment, rework, cancellation or production deployment. Material ledger must preserve existing warehouse allocations and sales reservations; implement separately after verifying this stack.

@@ -1,0 +1,10 @@
+{
+  "name": "Rakshika",
+  "short_name": "Rakshika",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090f1d",
+  "theme_color": "#0f766e",
+  "description": "AI-Powered Research Platform",
+  "icons": []
+}

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#faf4ed">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/research.css">
+  <title>Rakshika | Research workspace</title>
+  <script src="/research.js" defer></script>
+</head>
+<body class="rakshika-page">
+  <main class="research-shell">
+    <header class="research-header">
+      <div class="research-brand-group">
+        <button class="research-menu-toggle" id="open-research-menu" type="button"
+                aria-controls="research-menu" aria-haspopup="dialog" aria-expanded="false">
+          <span aria-hidden="true">☰</span> Menu
+        </button>
+        <a class="rakshika-brand" href="#home"><span aria-hidden="true">◆</span> Rakshika</a>
+      </div>
+      <button id="cite" type="button">Cite Rakshika</button>
+    </header>
+    <div id="home" class="research-home" data-view>
+      <div class="view-heading">
+        <div><h1>Start your research</h1><p>Bring a question to Raksha AI and review it with your evidence.</p></div>
+        <span class="view-icon" aria-hidden="true">✦</span>
+      </div>
+      <form id="start-review" class="research-composer">
+        <label class="field">Research question<textarea name="question" rows="2" required maxlength="2000" placeholder="What are you investigating?"></textarea></label>
+        <button type="submit">Continue to Raksha AI</button>
+        <p id="start-status" role="status"></p>
+      </form>
+    </div>
+    <div id="workspace" data-view hidden>
+      <div class="view-heading">
+        <div><h1>Workspace</h1><p>Collect sources, organize evidence, and write your findings.</p></div>
+        <span class="view-icon" aria-hidden="true">🌱</span>
+      </div>
+      <nav class="workspace-cards" aria-label="Research tools">
+        <a href="#project"><span class="tool-art tool-art-project" aria-hidden="true"></span><strong>Project</strong><small>Research question and draft</small></a>
+        <a href="#sources"><span class="tool-art tool-art-sources" aria-hidden="true"></span><strong>Sources</strong><small>Search and save references</small></a>
+        <a href="#evidence"><span class="tool-art tool-art-evidence" aria-hidden="true"></span><strong>Evidence</strong><small>Record your observations</small></a>
+        <a href="#findings"><span class="tool-art tool-art-findings" aria-hidden="true"></span><strong>Findings</strong><small>Turn evidence into a report</small></a>
+      </nav>
+      <section id="project">
+      <h2>Project</h2>
+      <p class="muted">Sign in to save your private draft and open it on another device.</p>
+      <button id="load-draft" type="button">Load saved draft</button>
+      <button id="save-draft" type="button">Save to account</button>
+      <p id="sync-status" role="status"></p>
+      <button id="load-demo" type="button">Load API authorization example</button>
+      <label class="field">Research question<textarea id="question" rows="3" maxlength="5000"></textarea></label>
+    </section>
+    <section id="sources">
+      <h2>Sources</h2>
+      <details>
+        <summary>Search with Tapline</summary>
+        <p><a href="/">Sign in through the workspace console</a> first. Each search uses Tapline credits and sends the query to Tapline. Use public research terms.</p>
+        <form id="tapline-form">
+          <label class="field">Search engine<select name="engine"><option value="brave">Brave</option><option value="bing">Bing</option></select></label>
+          <label class="field">Public search query<input name="query" required maxlength="400"></label>
+          <button type="submit">Search Tapline</button>
+        </form>
+        <p id="tapline-status" role="status"></p>
+        <ul id="tapline-results"></ul>
+      </details>
+      <form id="source-form">
+        <label class="field">Source title<input name="title" required maxlength="200"></label>
+        <label class="field">Source URL<input name="url" type="url" required maxlength="2048"></label>
+        <button>Add source</button>
+      </form>
+      <ol id="source-list"></ol>
+    </section>
+    <section id="evidence">
+      <h2>Evidence</h2>
+      <form id="evidence-form">
+        <label class="field">Source<select name="source" id="evidence-source" required></select></label>
+        <label class="field">Observation or test result<textarea name="note" rows="3" required maxlength="5000"></textarea></label>
+        <button>Add evidence</button>
+      </form>
+      <ol id="evidence-list"></ol>
+    </section>
+    <section id="findings">
+      <h2>Findings</h2>
+      <form id="finding-form">
+        <label class="field">Evidence<select name="evidence" id="finding-evidence" required></select></label>
+        <label class="field">Finding<textarea name="note" rows="3" required maxlength="5000"></textarea></label>
+        <button>Add finding</button>
+      </form>
+      <ol id="finding-list"></ol>
+    </section>
+    <section id="report">
+      <h2>Report</h2>
+      <button id="export" type="button">Export Markdown</button>
+      <label class="field">Markdown preview<textarea id="preview" rows="12" readonly></textarea></label>
+    </section>
+    <p id="status" role="status"></p>
+    </div>
+    <div id="raksha" data-view hidden>
+      <div class="view-heading"><div><h1>Raksha AI</h1><p>Review your research notes and find gaps in the evidence.</p></div><span class="view-icon" aria-hidden="true">🦉</span></div>
+      <section aria-label="Research review">
+      <div id="review-conversation" class="review-conversation" role="log" aria-label="Research conversation"></div>
+      <form id="review-form">
+        <label class="field">Question<input name="question" required maxlength="2000"></label>
+        <label class="field">Notes to review<textarea name="evidence" rows="6" required maxlength="12000"></textarea></label>
+        <p class="muted">Only the question and notes above are sent to OpenAI for this review. Use notes you are authorized to share.</p>
+        <button type="submit">Review with Raksha AI</button>
+      </form>
+      <p id="review-status" role="status"></p>
+      <button id="use-review-question" type="button">Use question in draft</button>
+      </section>
+    </div>
+    <div id="activity" data-view hidden>
+      <div class="view-heading"><div><h1>Activity</h1><p>Track what’s in your current research draft.</p></div><span class="view-icon" aria-hidden="true">🔔</span></div>
+      <section aria-label="Draft overview">
+        <h2>Draft overview</h2>
+        <ul class="activity-list">
+          <li><a href="#sources">Sources</a><output id="activity-sources">0</output></li>
+          <li><a href="#evidence">Evidence</a><output id="activity-evidence">0</output></li>
+          <li><a href="#findings">Findings</a><output id="activity-findings">0</output></li>
+        </ul>
+        <a href="#report">Open report →</a>
+      </section>
+    </div>
+    <nav class="workspace-tabs" aria-label="Main navigation">
+      <a href="#home" aria-current="page"><span aria-hidden="true">⌂</span>Home</a>
+      <a href="#raksha"><span aria-hidden="true">✧</span>Raksha AI</a>
+      <a href="#workspace"><span aria-hidden="true">▤</span>More</a>
+    </nav>
+    <dialog id="research-menu" aria-labelledby="research-menu-title">
+      <div class="research-menu-heading">
+        <h2 id="research-menu-title">Workspace shortcuts</h2>
+        <form method="dialog"><button type="submit" autofocus>Close</button></form>
+      </div>
+      <nav aria-label="Workspace shortcuts">
+        <a href="#home">New research</a>
+        <a href="#project">Saved draft</a>
+        <a href="#activity">Activity</a>
+        <a href="#report">Report</a>
+        <a href="/">Workspace console</a>
+      </nav>
+    </dialog>
+    <dialog id="citation">
+      <h2>Cite Rakshika</h2>
+      <label class="field">Software citation<textarea id="citation-text" rows="5" readonly></textarea></label>
+      <button id="copy" type="button">Copy citation</button>
+      <form method="dialog"><button>Close</button></form>
+      <p id="citation-status" role="status"></p>
+    </dialog>
+  </main>
+</body>
+</html>

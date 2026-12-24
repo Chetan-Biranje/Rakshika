@@ -1114,10 +1114,25 @@ async function loadLiterature() {
 
   const panel = node("div", "panel");
   const boardWrap = node("div", "kanban-board");
+  const litSearch = node("input");
+  litSearch.type = "search";
+  litSearch.placeholder = "Filter references by title, author, DOI, topic, or status…";
+  litSearch.style.marginBottom = "10px";
+  const litSearchRow = node("div", "search-bar");
+  litSearchRow.append(litSearch);
   const list = node("div", "list");
   const matrixWrap = node("div", "table-wrap");
-  panel.append(head, gapPanel, node("h2", "", "Reading Board (Kanban)"), boardWrap, node("h2", "", "All References"), list, node("h2", "", "Literature Comparison Matrix"), matrixWrap);
+  panel.append(head, gapPanel, node("h2", "", "Reading Board (Kanban)"), boardWrap, node("h2", "", "All References"), litSearchRow, list, node("h2", "", "Literature Comparison Matrix"), matrixWrap);
   content.append(panel);
+
+  let allSourcesCache = [];
+  litSearch.addEventListener("input", () => {
+    const q = litSearch.value.trim().toLowerCase();
+    for (const card of list.children) {
+      if (!card.dataset.haystack) continue;
+      card.classList.toggle("hidden", Boolean(q) && !card.dataset.haystack.includes(q));
+    }
+  });
 
   async function render() {
     const data = await api("/api/v1/research/sources?limit=100");
@@ -1227,6 +1242,7 @@ async function loadLiterature() {
       });
       const rightActions = node("div", "actions");
       rightActions.append(citeBtn, stSel, del);
+      card.dataset.haystack = `${s.title || ""} ${s.authors || ""} ${s.doi || ""} ${s.topic || ""} ${s.venue || ""} ${s.status || ""}`.toLowerCase();
       card.append(info, rightActions, citeDrawer);
       list.append(card);
     }

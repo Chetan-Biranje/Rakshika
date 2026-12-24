@@ -1014,10 +1014,109 @@ async function loadAi() {
     node("small", "", "Source-grounded AI · Zero fake citations"),
   );
   identity.append(idText);
-  const cfgToggle = node("button", "secondary", "Providers & Runs");
+  const cfgToggle = node("button", "secondary", "Model & API Key");
   cfgToggle.type = "button";
   headCard.append(identity, cfgToggle);
   shell.append(headCard);
+
+  // Clean BYOK Multi-Provider Selector (Gemini, ChatGPT, Claude, DeepSeek, Groq, OpenRouter, Local RAG)
+  const byokPanel = node("div", "panel hidden");
+  byokPanel.append(
+    node("h2", "", "Choose AI Model (Free or Paid — Your Own API Key)"),
+    node("p", "muted", "Your API key stays ONLY in this browser tab (sessionStorage) and is NEVER saved on Rakshika's server or database."),
+  );
+  const byokProvSel = node("select");
+  const byokModelInput = node("input");
+  byokModelInput.type = "text";
+  byokModelInput.placeholder = "Model name (optional)";
+  const byokKeyInput = node("input");
+  byokKeyInput.type = "password";
+  byokKeyInput.autocomplete = "off";
+  byokKeyInput.placeholder = "Paste API key here (leave empty for Local RAG)";
+  const byokKeyLink = node("a", "link-btn", "Get API key");
+  byokKeyLink.target = "_blank";
+  byokKeyLink.rel = "noopener noreferrer";
+  byokKeyLink.classList.add("hidden");
+  const byokSaveRow = node("div", "actions");
+  const byokSaveBtn = node("button", "primary", "Use This Model");
+  byokSaveBtn.type = "button";
+  const byokClearBtn = node("button", "secondary", "Clear Key");
+  byokClearBtn.type = "button";
+  byokSaveRow.append(byokSaveBtn, byokClearBtn, byokKeyLink);
+  const byokFormRow = node("div", "form-row");
+  byokFormRow.append(labeledField("AI Provider", byokProvSel), labeledField("Model", byokModelInput));
+  byokPanel.append(byokFormRow, labeledField("API Key (stored only in this tab)", byokKeyInput), byokSaveRow);
+
+  const byokCatalog = [
+    { id: "local_rag", label: "Local RAG (Offline · Free)", default_model: "rakshika-local-rag-v1", requires_key: false, key_url: "" },
+    { id: "gemini", label: "Google Gemini (Free / Paid)", default_model: "gemini-2.5-flash", requires_key: true, key_url: "https://aistudio.google.com/apikey" },
+    { id: "groq", label: "Groq (Free Tier / Fast)", default_model: "llama-3.3-70b-versatile", requires_key: true, key_url: "https://console.groq.com/keys" },
+    { id: "openrouter", label: "OpenRouter (Free & Paid Models)", default_model: "deepseek/deepseek-r1:free", requires_key: true, key_url: "https://openrouter.ai/keys" },
+    { id: "openai", label: "OpenAI / ChatGPT (Paid)", default_model: "gpt-4o-mini", requires_key: true, key_url: "https://platform.openai.com/api-keys" },
+    { id: "anthropic", label: "Anthropic Claude (Paid)", default_model: "claude-3-5-haiku-latest", requires_key: true, key_url: "https://console.anthropic.com/settings/keys" },
+    { id: "deepseek", label: "DeepSeek (Paid / Low-cost)", default_model: "deepseek-chat", requires_key: true, key_url: "https://platform.deepseek.com/api_keys" },
+  ];
+  for (const p of byokCatalog) {
+    const o = node("option", "", p.label);
+    o.value = p.id;
+    byokProvSel.append(o);
+  }
+  function loadByokState() {
+    const prov = sessionStorage.getItem("rakshika_byok_provider") || "local_rag";
+    const meta = byokCatalog.find((p) => p.id === prov) || byokCatalog[0];
+    byokProvSel.value = meta.id;
+    byokModelInput.value = sessionStorage.getItem("rakshika_byok_model") || meta.default_model;
+    byokKeyInput.value = sessionStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
+    byokKeyInput.disabled = !meta.requires_key;
+    byokModelInput.disabled = !meta.requires_key;
+    if (meta.key_url) {
+      byokKeyLink.href = meta.key_url;
+      byokKeyLink.classList.remove("hidden");
+    } else {
+      byokKeyLink.classList.add("hidden");
+    }
+    idText.lastChild.textContent = meta.requires_key
+      ? `${meta.label.split(" (")[0]} · ${byokModelInput.value || meta.default_model}`
+      : "Source-grounded AI · Local RAG (Free)";
+  }
+  byokProvSel.addEventListener("change", () => {
+    const meta = byokCatalog.find((p) => p.id === byokProvSel.value) || byokCatalog[0];
+    byokModelInput.value = meta.default_model;
+    byokKeyInput.value = sessionStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
+    byokKeyInput.disabled = !meta.requires_key;
+    byokModelInput.disabled = !meta.requires_key;
+    if (meta.key_url) {
+      byokKeyLink.href = meta.key_url;
+      byokKeyLink.classList.remove("hidden");
+    } else {
+      byokKeyLink.classList.add("hidden");
+    }
+  });
+  byokSaveBtn.addEventListener("click", () => {
+    const meta = byokCatalog.find((p) => p.id === byokProvSel.value) || byokCatalog[0];
+    if (meta.requires_key && byokKeyInput.value.trim().length < 8) {
+      showToast(`Enter a valid API key for ${meta.label}.`, true);
+      return;
+    }
+    sessionStorage.setItem("rakshika_byok_provider", meta.id);
+    sessionStorage.setItem("rakshika_byok_model", byokModelInput.value.trim() || meta.default_model);
+    if (meta.requires_key) {
+      sessionStorage.setItem(`rakshika_byok_key_${meta.id}`, byokKeyInput.value.trim());
+    }
+    loadByokState();
+    byokPanel.classList.add("hidden");
+    showToast(`Active model set to ${meta.label}.`);
+  });
+  byokClearBtn.addEventListener("click", () => {
+    const prov = byokProvSel.value;
+    sessionStorage.removeItem(`rakshika_byok_key_${prov}`);
+    sessionStorage.setItem("rakshika_byok_provider", "local_rag");
+    sessionStorage.removeItem("rakshika_byok_model");
+    loadByokState();
+    showToast("API key cleared from this browser tab.");
+  });
+  loadByokState();
+  shell.append(byokPanel);
 
   // Quick prompt pills
   const templates = node("div", "cite-chips");
@@ -1128,11 +1227,22 @@ async function loadAi() {
     sendBtn.disabled = true;
     sendBtn.textContent = "…";
     try {
-      const res = await api("/api/v1/research/qa", { method: "POST", json: { question } });
+      const activeProv = sessionStorage.getItem("rakshika_byok_provider") || "local_rag";
+      const activeModel = sessionStorage.getItem("rakshika_byok_model") || "";
+      const activeKey = sessionStorage.getItem(`rakshika_byok_key_${activeProv}`) || "";
+      const res = await api("/api/v1/research/chat", {
+        method: "POST",
+        json: {
+          question,
+          provider: activeProv,
+          model: activeModel || null,
+          api_key: activeKey,
+        },
+      });
       state.rakshaMessages.push({
         role: "assistant",
         question,
-        text: res.summary || "Checked your workspace evidence.",
+        text: res.answer || "Checked your workspace evidence.",
         status: res.answer_status,
         citations: res.citations || [],
       });
@@ -1190,7 +1300,7 @@ async function loadAi() {
   runsPanel.append(runsList);
   advancedWrap.append(provForm, runForm, runsPanel);
 
-  const toggleAdv = () => advancedWrap.classList.toggle("hidden");
+  const toggleAdv = () => byokPanel.classList.toggle("hidden");
   cfgToggle.addEventListener("click", toggleAdv);
   plusBtn.addEventListener("click", toggleAdv);
 

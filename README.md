@@ -1,18 +1,26 @@
 <div align="center">
 
-# Rakshika
+<img src="docs/assets/rakshika-banner.svg" alt="Rakshika — AI-Powered Research Platform" width="100%" />
 
-**AI-Powered Research Platform — evidence-first, tenant-isolated, and open source.**
+<br />
+<br />
 
-Connect research questions with real sources, notes, experiments, datasets, and manuscripts — in one calm, distraction-free workspace.
+**One calm, evidence-first workspace for reading, researching, experimenting, and publishing.**  
+Zero fake citations. Strict tenant isolation. Self-hostable & open source.
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Live App](https://img.shields.io/badge/Live-rakshika.chetanbiranje.dev-18181b.svg)](https://rakshika.chetanbiranje.dev/)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-16a34a.svg)](CONTRIBUTING.md)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](pyproject.toml)
-[![PWA Ready](https://img.shields.io/badge/PWA-installable-007aff.svg)](web/manifest.webmanifest)
+<br />
 
-[Live App](https://rakshika.chetanbiranje.dev/) · [Features](#features) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Security](#security) · [Contributing](#open-to-contribute)
+[![Live App](https://img.shields.io/badge/Live%20App-rakshika.chetanbiranje.dev-007aff?style=flat-square)](https://rakshika.chetanbiranje.dev/)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-18181b?style=flat-square)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-16a34a?style=flat-square)](CONTRIBUTING.md)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=flat-square)](pyproject.toml)
+[![PWA Ready](https://img.shields.io/badge/PWA-Android%20%7C%20iOS%20%7C%20Desktop-18181b?style=flat-square)](web/manifest.webmanifest)
+[![GitHub Stars](https://img.shields.io/github/stars/Chetan-Biranje/Rakshika?style=flat-square&color=f59e0b)](https://github.com/Chetan-Biranje/Rakshika/stargazers)
+[![GitHub Issues](https://img.shields.io/github/issues/Chetan-Biranje/Rakshika?style=flat-square)](https://github.com/Chetan-Biranje/Rakshika/issues)
+
+<br />
+
+[**Try Live App**](https://rakshika.chetanbiranje.dev/) · [**Product Tour**](#product-tour) · [**Features**](#features) · [**Architecture**](#architecture) · [**Quick Start**](#quick-start) · [**Security**](#security) · [**Open to Contribute**](#open-to-contribute)
 
 </div>
 
@@ -20,32 +28,44 @@ Connect research questions with real sources, notes, experiments, datasets, and 
 
 ## Why Rakshika?
 
-Most research workflows are scattered across PDF folders, spreadsheets, bookmark managers, AI chat tabs, and LaTeX editors — making it hard to trace *which* claim came from *which* source.
+Most researchers juggle PDF folders, bookmark tabs, spreadsheets, AI chats, and LaTeX editors — losing track of **which claim came from which source**.
 
-Rakshika organizes the entire workflow into **3 clean, non-overlapping sections** (installable on Android, iOS, and Desktop as a PWA):
-
-| Section | Purpose |
+| Typical Scattered Workflow | Rakshika |
 | :--- | :--- |
-| **Home** | **Subject-based Research Feed.** Pick a focus topic (e.g. `Cybersecurity`, `AI Security`, `Machine Learning`, or custom). Pulls real recent preprints from the official **arXiv Atom API** with 1-click **Save to Literature**, plus matching local RAG evidence and workspace stats. |
-| **Raksha** | **Dedicated AI Research Chat & Grounded Q&A.** Answers strictly from your saved literature, notes, and drafts with evidence badges (`source_derived` / `unknown`), citations, 1-click **Save as Note**, quick prompt templates, and optional local/BYO model providers. |
-| **More** | **2×4 Tools Grid + Settings.** Direct access to *Projects, Literature, Notes, Experiments, Datasets, Analysis, Papers, Library*, global **`Ctrl K`** search, PWA app install, full JSON export, theme toggle, MFA, and sessions. |
+| Papers scattered across bookmarks & PDFs | **Live arXiv feed + Crossref DOI import** in one place |
+| AI tools invent citations | **Strict source-grounded Q&A** (`source_derived` / `unknown` badges) |
+| Experiments buried in notebooks | **Structured run logs** with inputs, outputs, SHA-256 & comparison |
+| Separate Overleaf formatting step | **Split-pane manuscript editor** + 1-click **Overleaf ZIP / LaTeX / BibTeX** |
+| Single-user local notes or vendor lock-in | **Multi-user isolated workspaces** + 1-click **Full JSON Export** |
+
+---
+
+## Product Tour
+
+Rakshika replaces cluttered 15-item dashboards with **3 calm, non-overlapping sections** accessible from the floating bottom bar or slide-out drawer (`=`):
+
+| Section | What You Do There |
+| :--- | :--- |
+| **Home** | **Subject-Based Research Feed.** Pick a focus topic (`Cybersecurity`, `AI Security`, `Machine Learning`, `Cloud Security`, `Privacy`, or any custom topic). Fetches **real recent preprints from the official arXiv Atom API** with 1-click **`+ Save to Literature`**, matching **Local RAG** evidence from your workspace, and clickable stats. |
+| **Raksha** | **Dedicated AI Research Chat.** Clean bubble chat interface with strict evidence grounding, citations list, 1-click **`Save as Note`**, 5 quick prompt pills (*RQ Analysis, Gap Summary, Reviewer #2, Methodology Check, Abstract Outline*), and collapsible free/paid provider config. |
+| **More** | **2×4 Tools Grid + Search + Settings.** Jump cleanly into *Projects, Literature, Notes, Experiments, Datasets, Analysis, Papers, Library*, global **`Ctrl K`** command palette, **Install Rakshika App**, **Full JSON Export**, theme toggle, MFA, and sessions. |
 
 ---
 
 ## Features
 
-- **Research Projects & Evidence Tracking** — Organize objectives, research questions, hypotheses, methodology plans, milestones, and decisions per project.
-- **Literature Review & Verified Imports** — Import real bibliographic metadata by **Crossref DOI** or **arXiv ID** (never fabricates citations), compare papers in a matrix, and export **BibTeX** or **RIS**.
-- **Research Notes & Local RAG Search** — Offline 256-dim local embedding search across sources, notes, and manuscripts (`external_calls: false`).
-- **Experiments & Datasets** — Log reproducible experiments (inputs, outputs, environment, SHA-256 hash), compare runs side-by-side, and track dataset checksums/schemas.
-- **Analysis & Visualization** — Live research summary metrics and clean downloadable SVG charts/graphs.
-- **Manuscripts, Overleaf Export & Peer Review** — Split-pane paper editor with `\cite{}` chips, Georgia serif preview, 8-point submission checklist, inline review comment threads, and **Markdown / LaTeX / Overleaf ZIP** exports.
-- **Secure Library Storage** — Upload and inspect research files with magic-byte validation, executable header blocking, and **AES-256-GCM encryption at rest**.
-- **Flexible AI Providers (Free or Paid BYO)** — Works offline with local RAG, or connect **Ollama (free/local)**, **Aelyrix Local**, or any **OpenAI-compatible / paid BYO endpoint** with prompt-injection screening and human approval gating.
-- **Zero Vendor Lock-In** — Download your entire workspace (projects, sources, notes, experiments, datasets, papers, comments) anytime as portable JSON.
-- **Multi-User & Public Signup** — Self-service **`Create Account`** gives every researcher their own completely isolated workspace (`ALLOW_PUBLIC_SIGNUP=true|false`).
-- **Google Sign-In & MFA** — Optional **Google OAuth 2.0 / OIDC (PKCE S256)** and **TOTP Multi-Factor Authentication** with recovery codes.
-- **Installable App (PWA)** — Clean icons, manifest, service worker offline shell, and 1-click **Install Rakshika App** prompt.
+- **Research Projects** — Objectives, research questions, hypotheses, methodology plans, milestones, and decision logs.
+- **Literature Review & Verified Imports** — Import real metadata via **Crossref DOI** or **arXiv ID** (DTD/ENTITY XML rejected), compare papers in a matrix, and export **BibTeX** / **RIS**.
+- **Research Notes & Local RAG** — Evidence-tagged notes (`verified_fact`, `source_derived`, `hypothesis`) indexed with offline 256-dim local embeddings (`external_calls: false`).
+- **Experiments & Datasets** — Reproducible run logs (environment, inputs, outputs, limitations, reproducibility hash), side-by-side comparison, and dataset checksum/schema tracking.
+- **Analysis & Visualization** — Live research counts and downloadable SVG charts/graphs.
+- **Papers, Inline Comments & Overleaf Export** — Split-pane editor with `\cite{}` chips, Georgia serif preview, 8-point submission checklist, threaded inline review comments, and **Markdown / LaTeX / Overleaf ZIP** export.
+- **Encrypted Research Library** — Magic-byte validation, executable header blocking, and **AES-256-GCM encryption at rest**.
+- **Free or Paid AI Providers** — Works offline with local RAG; connect **Ollama (free/local)**, **Aelyrix Local**, or any **OpenAI-compatible / paid BYO endpoint** with prompt-injection defenses.
+- **Open Multi-User Workspaces** — Self-service **`Create Account`** gives every researcher their own completely isolated tenant (`ALLOW_PUBLIC_SIGNUP=true|false`).
+- **Google Sign-In & TOTP MFA** — **Google OAuth 2.0 / OIDC (PKCE S256)** + **TOTP MFA** with recovery codes.
+- **Installable PWA App** — Standalone app experience on **Android, iOS, and Desktop** with custom icons, manifest, and offline shell.
+- **Zero Vendor Lock-In** — Full workspace portable JSON export anytime.
 
 ---
 
@@ -53,139 +73,170 @@ Rakshika organizes the entire workflow into **3 clean, non-overlapping sections*
 
 ```mermaid
 flowchart LR
-    U["Browser / Installable PWA"] --> N["Nginx (CSP, HSTS, COOP/CORP)"]
+    U["Browser / Installable PWA"] --> N["Nginx (CSP · HSTS · COOP/CORP)"]
     N --> A["FastAPI Backend"]
     A --> DB[("PostgreSQL (Tenant-Isolated)")]
-    A --> RAG["Local RAG & Embedding Index"]
+    A --> RAG["Local RAG Embedding Index"]
     A --> EXT["arXiv Atom API & Crossref DOI"]
     A --> AI["Raksha AI Guardrails (Local / BYO)"]
-    A --> S["Encrypted Document Storage (AES-256-GCM)"]
+    A --> S["Encrypted File Storage (AES-256-GCM)"]
 ```
 
 ---
 
 ## Quick Start
 
-### Prerequisites
-- Python **3.11+**
-- Node.js **20+** (for web verification tests)
-- PostgreSQL (or SQLite for quick local development)
+### Option A — Local Development
 
-### 1. Clone & install
 ```bash
 git clone https://github.com/Chetan-Biranje/Rakshika.git
 cd Rakshika
+
+# 1. Virtual environment & dependencies
 python -m venv .venv
-# Windows PowerShell:
-.\.venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
+.\.venv\Scripts\Activate.ps1        # Windows PowerShell
+# source .venv/bin/activate         # macOS / Linux
 python -m pip install -e ".[dev]"
-```
 
-### 2. Configure environment
-```bash
+# 2. Environment variables (never commit .env)
 cp .env.example .env
-```
-Set a strong `JWT_SECRET_KEY` (at least 32 characters) and your `DATABASE_URL` inside `.env`. **Never commit `.env`.**
 
-### 3. Run migrations & start the API
-```bash
+# 3. Database migrations & API server
 alembic upgrade head
 uvicorn universal_os.main:app --reload
 ```
-Open interactive docs in development at `http://127.0.0.1:8000/docs` (automatically disabled along with `/redoc` and `/openapi.json` in production).
 
-### 4. Serve the Web Console (PWA)
+In a second terminal, serve the web console (PWA):
 ```bash
 python -m http.server 3000 --bind 127.0.0.1 --directory web
 ```
-Visit `http://127.0.0.1:3000` and click **Create Account** to spin up your own isolated research workspace.
+Open **`http://127.0.0.1:3000`** and click **Create Account** to get your own isolated research workspace.
 
-### Optional: Run with Docker Compose
+### Option B — Docker Compose
+
 ```bash
 docker compose up --build
 ```
 
+### Install as an App (PWA)
+1. Open **`https://rakshika.chetanbiranje.dev/`** (or your self-hosted URL) in Chrome, Edge, or Safari.
+2. Click **`More` → `Install Rakshika App`** (or browser menu → **Install app / Add to Home screen**).
+
 ---
 
-## Environment Variables
+## Reference Docs
+
+<details>
+<summary><strong>Core API Endpoints</strong></summary>
+
+| Group | Endpoints |
+| :--- | :--- |
+| **Health** | `GET /health/live` · `GET /health/ready` |
+| **Auth** | `POST /api/v1/auth/register` · `GET /api/v1/auth/signup/status` · `POST /api/v1/auth/login` · `POST /api/v1/auth/refresh` · `POST /api/v1/auth/logout` · `POST /api/v1/auth/forgot-password` |
+| **Google OAuth** | `GET /api/v1/auth/google/status` · `GET /api/v1/auth/google/login` · `GET /api/v1/auth/google/callback` |
+| **MFA & Sessions** | `GET/POST /api/v1/auth/mfa` · `GET/DELETE /api/v1/auth/sessions` |
+| **Research Feed & Search** | `GET /api/v1/research/feed?topic=...` · `GET /api/v1/research/search?q=...` · `POST /api/v1/research/qa` · `GET /api/v1/research/dashboard` |
+| **Research CRUD** | `/api/v1/research/{projects,sources,notes,experiments,datasets,papers}` |
+| **Imports & Exports** | `POST /api/v1/research/sources/import` · `GET /api/v1/research/sources/export?format=bibtex\|ris` · `GET /api/v1/research/papers/{id}/export?format=markdown\|latex\|overleaf_zip` · `GET /api/v1/research/export-all` |
+| **Peer Review** | `GET/POST/PATCH /api/v1/research/papers/{id}/comments` · `GET /api/v1/research/papers/{id}/checklist` |
+
+</details>
+
+<details>
+<summary><strong>Environment Variables</strong></summary>
 
 | Variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `DATABASE_URL` | Yes | SQLite (dev) | PostgreSQL connection string in production (`postgresql+psycopg://...`). |
-| `JWT_SECRET_KEY` | Yes | dev placeholder | Minimum 32-character secret for HS256 JWT signing. |
-| `APP_ENV` | No | `development` | Set to `production` to enforce HTTPS/PostgreSQL/secret validation and hide OpenAPI docs. |
-| `ALLOW_PUBLIC_SIGNUP` | No | `true` | Enables self-service `Create Account` (each user gets an isolated tenant). Set `false` to restrict to admin-provisioned accounts. |
-| `DATA_ENCRYPTION_KEY` | Prod recommended | empty | 32+ char key for AES-256-GCM encryption at rest (`UOSENC1:` envelope). |
+| `DATABASE_URL` | Yes | SQLite (dev) | PostgreSQL URL in production (`postgresql+psycopg://...`). |
+| `JWT_SECRET_KEY` | Yes | dev value | 32+ char HS256 signing secret (required in production). |
+| `APP_ENV` | No | `development` | `production` enables strict checks and hides `/docs`, `/redoc`, `/openapi.json`. |
+| `ALLOW_PUBLIC_SIGNUP` | No | `true` | Enables self-service `Create Account` (each user gets an isolated tenant). |
+| `DATA_ENCRYPTION_KEY` | Recommended | empty | 32+ char key for AES-256-GCM encryption at rest (`UOSENC1:`). |
 | `ALLOWED_ORIGINS` | No | `localhost:3000` | Allowed CORS origins JSON list. |
-| `GOOGLE_CLIENT_ID` | Optional | empty | Google OAuth 2.0 Web Client ID (see [`docs/GOOGLE_OAUTH_SETUP.md`](docs/GOOGLE_OAUTH_SETUP.md)). |
+| `GOOGLE_CLIENT_ID` | Optional | empty | Google OAuth 2.0 Web Client ID ([setup guide](docs/GOOGLE_OAUTH_SETUP.md)). |
 | `GOOGLE_CLIENT_SECRET` | Optional | empty | Google OAuth 2.0 Client Secret. |
-| `GOOGLE_REDIRECT_URI` | Optional | empty | OAuth callback URL (`https://<domain>/api/v1/auth/google/callback`). |
+| `GOOGLE_REDIRECT_URI` | Optional | empty | Callback URL (`https://<domain>/api/v1/auth/google/callback`). |
+
+</details>
+
+<details>
+<summary><strong>Run Tests & Security Checks Locally</strong></summary>
+
+```bash
+ruff check src tests
+bandit -r src -ll -q
+node --check web/app.js
+node --test tests/web-cache.test.cjs tests/web-offline-vault.test.cjs
+pytest tests/test_public_register.py tests/test_rakshika_feed.py tests/test_rakshika_research.py tests/test_rakshika_power_features.py tests/test_google_oauth.py tests/test_security_ai_storage_hardening.py -v
+```
+
+</details>
 
 ---
 
 ## Security
 
-Security is enforced across every layer:
-- **Strict Tenant Isolation** — Every research table and query is scoped by `tenant_id`. Public registration always creates a brand-new isolated workspace.
-- **Hardened Auth** — Argon2 password hashing, short-lived JWT access tokens, rotating refresh sessions, rate limiting, TOTP MFA, session revocation on deactivation, and fail-closed Google OAuth 2.0 + PKCE `S256`.
-- **Web & API Headers** — `Strict-Transport-Security` (HSTS), `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `server_tokens off`, and `Cache-Control: no-store` on API responses.
-- **AI Prompt-Injection Defense** — Untrusted input delimiting (`<untrusted_input>`), injection screening, human approval gating, and output secret redaction.
-- **Branch Protection** — `main` requires a Pull Request, review approval, and passing CI checks (`test`, `postgres-migrations`, `compose-smoke`, `performance-smoke`).
+| Layer | Control |
+| :--- | :--- |
+| **Tenant Isolation** | Every research row is scoped by `tenant_id`; public signup always creates a brand-new workspace. |
+| **Authentication** | Argon2 hashing, short-lived JWTs, rotating refresh tokens, rate limiting, TOTP MFA, session revocation. |
+| **Google OAuth** | Authorization Code Flow + **PKCE `S256`**, signed `HttpOnly` state cookie, strict ID token verification. |
+| **Web & API Headers** | `HSTS`, `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `COOP`, `CORP`, `server_tokens off`, `Cache-Control: no-store`. |
+| **AI Guardrails** | Prompt-injection screening, `<untrusted_input>` delimiting, human approval gating, secret redaction. |
+| **File Storage** | Magic-byte validation, executable header blocking, **AES-256-GCM encryption at rest**. |
+| **Repository Governance** | `main` branch protection — PR + review + 4 required CI checks (`test`, `postgres-migrations`, `compose-smoke`, `performance-smoke`). |
 
-Found a vulnerability? Please read **[SECURITY.md](SECURITY.md)** before reporting it publicly.
+Found a vulnerability? Please report privately per **[SECURITY.md](SECURITY.md)**.
 
 ---
 
-## Verification & Tests
+## Roadmap
 
-```bash
-# Python lint & security scan
-ruff check src tests
-bandit -r src -ll -q
-
-# Automated backend tests
-pytest tests/test_public_register.py tests/test_rakshika_feed.py tests/test_rakshika_research.py tests/test_rakshika_power_features.py tests/test_google_oauth.py tests/test_security_ai_storage_hardening.py -v
-
-# Frontend syntax & offline cache/vault tests
-node --check web/app.js
-node --test tests/web-cache.test.cjs tests/web-offline-vault.test.cjs
-```
+- [x] 3-section workspace (`Home` · `Raksha` · `More`) + slide-out drawer + floating bottom bar
+- [x] Live subject-based **arXiv** feed + Crossref DOI import + BibTeX / RIS / Overleaf ZIP exports
+- [x] Local RAG search, source-grounded Q&A, inline paper review threads & checklist
+- [x] Public `Create Account` signup with isolated tenants + Google OAuth 2.0 (PKCE S256) + TOTP MFA
+- [x] Installable PWA with icons, manifest, service worker & offline vault
+- [ ] Email delivery adapter for password reset verification
+- [ ] Additional research feeds (OpenAlex / Semantic Scholar)
+- [ ] Citation style templates (IEEE, ACM, APA)
+- [ ] Optional signed native Android `.apk` / desktop installers (Capacitor / Tauri)
 
 ---
 
 ## Open to Contribute
 
-Contributions of all kinds are welcome — bug fixes, UI/UX refinements, new export formats, documentation, security reviews, and tests!
+**Contributions are genuinely welcome** — bug fixes, UI/UX polish, citation templates, tests, accessibility, and documentation!
 
-### How to contribute
-1. **Fork** this repository and create a feature branch (`git checkout -b feat/your-idea`).
-2. Keep changes focused, clean, and well-tested (no fabricated data, no hardcoded secrets).
-3. Run the verification commands above before opening a Pull Request.
-4. Open a **Pull Request** against `main` describing *what* changed and *how* you verified it.
+1. **Fork** the repo and branch from `main`: `git checkout -b feat/your-idea`
+2. Keep changes focused, clean, and secret-free (no fabricated data).
+3. Run the verification commands above.
+4. Open a **Pull Request** explaining what changed and how you tested it.
 
-### Great places to start
-- Additional citation/export templates (IEEE, ACM, APA)
-- Improved mobile gestures and offline UX for the PWA
-- Accessibility (WCAG AA keyboard/screen-reader) improvements
-- Email adapter integration for password reset verification
-- Additional arXiv/OpenAlex/Semantic Scholar feed filters
-- Native Android/Desktop packaging guides (Capacitor / Tauri)
+### Good First Areas
+- IEEE / ACM / APA LaTeX export templates
+- Accessibility (`WCAG AA` focus, contrast, keyboard navigation)
+- PWA mobile polish & offline empty states
+- OpenAlex / Semantic Scholar feed adapters
+- Documentation & beginner setup guides
 
-Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** for full guidelines.
+See **[CONTRIBUTING.md](CONTRIBUTING.md)** for full details.
 
 ---
 
-## Current Status & Honest Limitations
+## Honest Limitations
 
-- Live web app runs on **`https://rakshika.chetanbiranje.dev/`** backed by hosted **PostgreSQL (Supabase)** and **Render**.
-- Installable **PWA** works on Android, iOS, and Desktop browsers. Signed native Android `.apk` and Windows desktop installers are **not** bundled yet (they require separate signing keystores).
-- External email delivery for password recovery and optional paid cloud LLM providers are opt-in adapters configured via environment variables.
+- Live web app is hosted on **`https://rakshika.chetanbiranje.dev/`** (Render + Supabase PostgreSQL).
+- Password-reset email delivery requires configuring an external mail adapter.
+- Native signed Android `.apk` / Windows installers are not bundled yet — use the **Installable PWA** today.
 
 ---
 
-## License & Credits
+## Maintainer & License
 
-Led by **[Chetan Biranje](https://github.com/Chetan-Biranje)**.  
-Licensed under the **[Apache License 2.0](LICENSE)** — see [NOTICE](NOTICE).
+Created and maintained by **[Chetan Biranje](https://github.com/Chetan-Biranje)** · Licensed under **[Apache License 2.0](LICENSE)** ([NOTICE](NOTICE)).
+
+<div align="center">
+  <br />
+  <sub>If Rakshika helps your research, consider giving it a ⭐ on GitHub!</sub>
+</div>

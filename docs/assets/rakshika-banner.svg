@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Rakshika — AI-Powered Research Platform">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141416"/>
+      <stop offset="100%" stop-color="#1f1f23"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#grid)"/>
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="19.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+
+  <!-- Brand Emblem -->
+  <rect x="76" y="88" width="76" height="76" rx="18" fill="#fafafa"/>
+  <path d="M99 144v-36h18c9 0 14.5 5 14.5 13 0 6-3 10.5-8.5 12.2L133 144h-10.5l-9-11.8h-6V144H99zm8.5-19.5h8.8c4.2 0 6.8-2.2 6.8-5.9 0-3.7-2.6-5.8-6.8-5.8h-8.8v11.7z" fill="#18181b"/>
+
+  <!-- Title & Subtitle -->
+  <text x="176" y="128" fill="#fafafa" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.2">Rakshika</text>
+  <text x="176" y="162" fill="#a1a1aa" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="20" font-weight="400">AI-Powered Research Platform · Evidence-First · Open Source</text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(76, 208)" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="500">
+    <rect x="0" y="0" width="144" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
+    <text x="72" y="23" fill="#e4e4e7" text-anchor="middle">arXiv Live Feed</text>
+
+    <rect x="158" y="0" width="150" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
+    <text x="233" y="23" fill="#e4e4e7" text-anchor="middle">Local RAG Search</text>
+
+    <rect x="322" y="0" width="132" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
+    <text x="388" y="23" fill="#e4e4e7" text-anchor="middle">Raksha AI Chat</text>
+
+    <rect x="468" y="0" width="160" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
+    <text x="548" y="23" fill="#e4e4e7" text-anchor="middle">LaTeX / Overleaf</text>
+
+    <rect x="642" y="0" width="152" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
+    <text x="718" y="23" fill="#e4e4e7" text-anchor="middle">Tenant-Isolated</text>
+
+    <rect x="808" y="0" width="138" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
+    <text x="877" y="23" fill="#e4e4e7" text-anchor="middle">Installable PWA</text>
+  </g>
+</svg>

@@ -1799,7 +1799,33 @@ async function loadNotes() {
     const o = node("option", "", lbl); o.value = val; noteFilter.append(o);
   }
   const applyFilter = node("button", "secondary", "Filter"); applyFilter.type = "button";
-  filterRow.append(noteSearch, noteFilter, applyFilter);
+  const exportNotesBtn = node("button", "secondary", "Export Notes (.md)");
+  exportNotesBtn.type = "button";
+  exportNotesBtn.addEventListener("click", async () => {
+    try {
+      const data = await api("/api/v1/research/notes?limit=200");
+      if (!data.items?.length) { showToast("No notes to export yet.", true); return; }
+      const sections = ["# Rakshika Research Notes", ""];
+      for (const n of data.items) {
+        const tagTxt = Array.isArray(n.tags) && n.tags.length ? n.tags.map((t) => `#${t}`).join(" ") : "";
+        sections.push(`## ${n.title}`);
+        sections.push(`- **Category:** ${n.category} · **Evidence:** ${n.evidence_status}${tagTxt ? ` · ${tagTxt}` : ""}`);
+        if (n.body) sections.push(`\n${n.body}`);
+        sections.push("");
+      }
+      const blob = new Blob([sections.join("\n")], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rakshika-notes.md";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${data.items.length} note(s) to Markdown.`);
+    } catch (err) { showToast(err.message, true); }
+  });
+  filterRow.append(noteSearch, noteFilter, applyFilter, exportNotesBtn);
   const list = node("div", "list");
   panel.append(filterRow, list);
   content.append(panel);

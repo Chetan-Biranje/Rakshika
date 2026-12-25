@@ -457,75 +457,7 @@ async function loadHome() {
   }
 
   picker.append(head, chips, srcRow, customForm);
-
-  // Calm Research Focus Timer (Pomodoro 25m / 15m / 5m)
-  const timerCard = node("div", "timer-card");
-  const timerLeft = node("div");
-  const streakKey = `rakshika_pomodoro_done_${(state.user?.email || "default").toLowerCase()}`;
-  const getDoneCount = () => Number(localStorage.getItem(streakKey) || "0") || 0;
-  const timerLabel = node("span", "muted", `Focus Timer · ${getDoneCount()} session(s) completed`);
-  const timerDigits = node("div", "timer-display", "25:00");
-  timerLeft.append(timerLabel, timerDigits);
-
-  const timerRight = node("div", "actions");
-  let timerSeconds = 25 * 60;
-  let timerHandle = null;
-  const renderClock = () => {
-    const mm = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
-    const ss = String(timerSeconds % 60).padStart(2, "0");
-    timerDigits.textContent = `${mm}:${ss}`;
-  };
-  const stopClock = () => {
-    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
-  };
-  const startBtn = node("button", "primary", "Start");
-  startBtn.type = "button";
-  const resetBtn = node("button", "secondary", "Reset");
-  resetBtn.type = "button";
-  for (const [mins, lbl] of [[25, "25m"], [15, "15m"], [5, "5m Break"]]) {
-    const pBtn = node("button", "secondary", lbl);
-    pBtn.type = "button";
-    pBtn.addEventListener("click", () => {
-      stopClock();
-      startBtn.textContent = "Start";
-      timerSeconds = mins * 60;
-      renderClock();
-    });
-    timerRight.append(pBtn);
-  }
-  startBtn.addEventListener("click", () => {
-    if (timerHandle) {
-      stopClock();
-      startBtn.textContent = "Start";
-      return;
-    }
-    startBtn.textContent = "Pause";
-    timerHandle = setInterval(() => {
-      if (timerSeconds <= 1) {
-        stopClock();
-        timerSeconds = 0;
-        renderClock();
-        startBtn.textContent = "Start";
-        const nextDone = getDoneCount() + 1;
-        localStorage.setItem(streakKey, String(nextDone));
-        timerLabel.textContent = `Focus Timer · ${nextDone} session(s) completed`;
-        showToast("Focus session complete! Great research progress.");
-        return;
-      }
-      timerSeconds -= 1;
-      renderClock();
-    }, 1000);
-  });
-  resetBtn.addEventListener("click", () => {
-    stopClock();
-    startBtn.textContent = "Start";
-    timerSeconds = 25 * 60;
-    renderClock();
-  });
-  timerRight.append(startBtn, resetBtn);
-  timerCard.append(timerLeft, timerRight);
-
-  content.append(picker, timerCard, statsHost, feedHost, wsHost);
+  content.append(picker, statsHost, feedHost, wsHost);
 
   async function loadFeed(topic) {
     const srcLabel = state.feedSource === "openalex" ? "OpenAlex" : state.feedSource === "all" ? "arXiv + OpenAlex" : "arXiv";

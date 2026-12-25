@@ -2,6 +2,12 @@
 
 All notable changes to **Rakshika** are documented in this file.
 
+## [0.3.1] - 2026-12-26
+
+### Changed
+- **Cleaner `Home` Screen**: Removed non-essential Pomodoro timer card and CSS so `Home` focuses strictly on Subject Research Feed (`arXiv` / `OpenAlex`), matching workspace evidence, and clickable stats.
+- **Overleaf-Ready `Papers` Flow**: Includes 6 starter templates (`IEEE Conference`, `ACM SIGCONF`, `APA 7 Paper`, `PRISMA Review`, `Thesis Chapter`, `Lab Report`), `Print / Save PDF`, `Open Overleaf ↗`, `Overleaf (.zip)`, `Claim Audit`, and `Repro Bundle (.zip)`.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

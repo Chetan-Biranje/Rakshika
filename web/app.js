@@ -1066,7 +1066,34 @@ async function loadLiterature() {
   const r2 = node("div", "form-row"); r2.append(labeledField("Authors", authors), labeledField("Year", year), labeledField("Venue", venue));
   const r3 = node("div", "form-row"); r3.append(labeledField("DOI", doi), labeledField("Topic", topic), labeledField("Type", sourceType), labeledField("Status", status));
   form.append(r1, r2, r3, labeledField("Provenance & notes", notes), submit);
-  content.append(form);
+  const bibImportPanel = node("form", "panel");
+  bibImportPanel.append(
+    node("h2", "", "Bulk Import BibTeX (.bib — Zotero / Google Scholar)"),
+    node("p", "muted", "Paste BibTeX entries or upload a .bib file to import up to 100 real references at once (duplicates skipped automatically)."),
+  );
+  const bibFile = node("input"); bibFile.type = "file"; bibFile.accept = ".bib,text/plain";
+  const bibText = node("textarea"); bibText.placeholder = "@article{key2025, title={...}, author={...}, year={2025}, doi={...}}";
+  bibFile.addEventListener("change", async () => {
+    const f = bibFile.files?.[0];
+    if (!f) return;
+    bibText.value = await f.text();
+  });
+  const bibSubmit = node("button", "primary", "Import BibTeX"); bibSubmit.type = "submit";
+  bibImportPanel.append(labeledField("Upload .bib file (optional)", bibFile), labeledField("BibTeX entries", bibText), bibSubmit);
+  bibImportPanel.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api("/api/v1/research/sources/import-bibtex", {
+        method: "POST",
+        json: { bibtex: bibText.value },
+      });
+      bibText.value = "";
+      bibFile.value = "";
+      showToast(`Imported ${res.imported} reference(s), skipped ${res.skipped_duplicates} duplicate(s).`);
+      await render();
+    } catch (err) { showToast(err.message, true); }
+  });
+  content.append(form, bibImportPanel);
 
   const head = node("div", "section-head");
   head.append(node("h2", "", "References"));
@@ -1319,6 +1346,181 @@ async function loadLiterature() {
     } catch (err) { showToast(err.message, true); }
   });
   await render();
+}
+
+// ---------------------------------------------------------------------------
+// 4. Raksha — Built-in Source-Grounded Research Assistant (Zero External AI)
+// ---------------------------------------------------------------------------
+async function loadAi() {
+  const content = setContent("Raksha");
+  loadSavedChats();
+  const shell = node("div", "raksha-shell");
+
+  const headCard = node("div", "raksha-head-card");
+  const identity = node("div", "raksha-identity");
+  identity.append(node("div", "raksha-avatar", "R"));
+  const idText = node("div");
+  idText.append(
+    node("strong", "", "Raksha"),
+    node("small", "", "Built-in source-grounded assistant · Zero external AI calls"),
+  );
+  identity.append(idText);
+  const headActs = node("div", "actions");
+  const exportChatBtn = node("button", "secondary", "Export .md");
+  exportChatBtn.type = "button";
+  exportChatBtn.addEventListener("click", () => {
+    if (!state.rakshaMessages?.length) { showToast("No chat messages to export yet.", true); return; }
+    const lines = ["# Raksha Research Session", ""];
+    for (const m of state.rakshaMessages) {
+      lines.push(m.role === "user" ? `### You\n${m.text}\n` : `### Raksha (${m.status || "reply"})\n${m.text}\n`);
+      if (m.citations?.length) {
+        lines.push("**Citations:**");
+        for (const c of m.citations) lines.push(`- ${c.title} (${c.citation_hint || c.provenance || "source"})`);
+        lines.push("");
+      }
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "raksha-chat-export.md";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Raksha chat exported (.md).");
+  });
+  const newChatBtn = node("button", "secondary", "New Chat");
+  newChatBtn.type = "button";
+  headActs.append(exportChatBtn, newChatBtn);
+  headCard.append(identity, headActs);
+  shell.append(headCard);
+
+  const templates = node("div", "cite-chips");
+  const composerInput = node("input");
+  composerInput.type = "text";
+  composerInput.required = true;
+  composerInput.placeholder = "Ask Raksha from your saved papers, notes, and drafts…";
+  for (const [label, text] of [
+    ["Find Evidence", "What evidence do I have on "],
+    ["Key Findings", "Key findings and results in my workspace"],
+    ["Methodology", "Methodology and experimental setup"],
+    ["Limitations", "Limitations and threats to validity"],
+    ["Open Gaps", "Research gaps and missing baselines"],
+  ]) {
+    const chip = node("button", "subject-chip", label);
+    chip.type = "button";
+    chip.addEventListener("click", () => { composerInput.value = text; composerInput.focus(); });
+    templates.append(chip);
+  }
+
+  const stream = node("div", "chat-stream");
+  function renderStream() {
+    stream.replaceChildren();
+    if (!state.rakshaMessages.length) {
+      const welcome = node("div", "chat-bubble assistant");
+      welcome.append(node("div", "", "Hi! I am Raksha — your private, built-in research assistant. I search strictly inside your saved papers, notes, and manuscripts with zero external AI calls and never invent citations."));
+      stream.append(welcome);
+      return;
+    }
+    for (const msg of state.rakshaMessages) {
+      const bubble = node("div", `chat-bubble ${msg.role}`);
+      bubble.append(node("div", "", msg.text));
+      if (msg.role === "assistant") {
+        const meta = node("div", "meta-row");
+        if (msg.status) meta.append(badge(msg.status));
+        if (msg.text) {
+          const saveNoteBtn = node("button", "secondary", "Save as Note");
+          saveNoteBtn.type = "button";
+          saveNoteBtn.style.fontSize = "11px";
+          saveNoteBtn.style.padding = "3px 8px";
+          saveNoteBtn.addEventListener("click", async () => {
+            try {
+              await api("/api/v1/research/notes", {
+                method: "POST",
+                json: {
+                  title: (msg.question || "Raksha Insight").slice(0, 140),
+                  body: msg.text,
+                  category: "finding",
+                  evidence_status: msg.status === "source_derived" ? "source_derived" : "hypothesis",
+                  tags: ["raksha"],
+                },
+              });
+              saveNoteBtn.textContent = "Saved";
+              saveNoteBtn.disabled = true;
+              showToast("Saved to Research Notes.");
+            } catch (err) { showToast(err.message, true); }
+          });
+          meta.append(saveNoteBtn);
+        }
+        bubble.append(meta);
+        if (msg.citations?.length) {
+          const cites = node("div", "chat-citations");
+          for (const c of msg.citations) {
+            const item = node("div", "chat-cite-item");
+            item.append(node("strong", "", c.title), node("span", "muted", c.snippet || ""));
+            const cm = node("div", "meta-row");
+            cm.append(badge(c.evidence_status), badge(`score ${c.score}`), badge(c.citation_hint || c.provenance));
+            item.append(cm);
+            cites.append(item);
+          }
+          bubble.append(cites);
+        }
+      }
+      stream.append(bubble);
+    }
+    stream.scrollTop = stream.scrollHeight;
+  }
+
+  newChatBtn.addEventListener("click", () => {
+    state.rakshaMessages = [];
+    persistChats();
+    renderStream();
+    showToast("Started a new Raksha chat.");
+  });
+  renderStream();
+
+  const composer = node("form", "chat-composer");
+  const sendBtn = node("button", "chat-send-btn", "Send");
+  sendBtn.type = "submit";
+  composer.append(composerInput, sendBtn);
+  composer.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const question = composerInput.value.trim();
+    if (!question) return;
+    composerInput.value = "";
+    state.rakshaMessages.push({ role: "user", text: question });
+    persistChats();
+    renderStream();
+    sendBtn.disabled = true;
+    sendBtn.textContent = "…";
+    try {
+      const res = await api("/api/v1/research/qa", { method: "POST", json: { question } });
+      state.rakshaMessages.push({
+        role: "assistant",
+        question,
+        text: res.summary || "Checked your workspace evidence.",
+        status: res.answer_status,
+        citations: res.citations || [],
+      });
+    } catch (err) {
+      state.rakshaMessages.push({
+        role: "assistant",
+        question,
+        text: err.message || "Unable to query Raksha right now.",
+        status: "unknown",
+        citations: [],
+      });
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Send";
+      persistChats();
+      renderStream();
+    }
+  });
+
+  shell.append(stream, templates, composer);
+  content.append(shell);
 }
 
 // ---------------------------------------------------------------------------
@@ -1655,6 +1857,28 @@ async function loadAnalysis() {
   const content = setContent("Analysis & Visualization");
   const data = await api("/api/v1/research/analysis");
   content.append(node("div", "notice", data.reproducibility_note));
+
+  const prisma = await api("/api/v1/research/prisma").catch(() => null);
+  if (prisma) {
+    const pCard = node("div", "panel");
+    pCard.append(node("h2", "", "PRISMA Systematic Review Flow"));
+    const pRow = node("div", "stats-strip");
+    for (const [label, val] of [
+      ["Identified", prisma.identified],
+      ["To Read", prisma.to_read],
+      ["Screened", prisma.screened],
+      ["Reading", prisma.reading],
+      ["Included", prisma.included],
+      ["Cited", prisma.cited],
+      ["Excluded", prisma.excluded],
+    ]) {
+      const pill = node("div", "stat-pill");
+      pill.append(node("span", "", label), node("strong", "", String(val)));
+      pRow.append(pill);
+    }
+    pCard.append(pRow);
+    content.append(pCard);
+  }
   const cols = node("div", "two-col");
   cols.append(
     barChartCard("Projects by Status", data.project_status),
@@ -2215,6 +2439,7 @@ async function loadSettings() {
 
 const PAGES = {
   home: loadHome,
+  ai: loadAi,
   more: loadMore,
   dashboard: loadHome,
   projects: loadProjects,
@@ -2243,7 +2468,7 @@ function openDrawer() {
 async function navigate(page) {
   if (!PAGES[page]) page = "home";
   state.page = page;
-  const activeTab = page === "home" || page === "dashboard" ? "home" : "more";
+  const activeTab = page === "home" || page === "dashboard" ? "home" : page === "ai" ? "ai" : "more";
   document.querySelectorAll("#navigation .nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.page === activeTab);
   });
@@ -2591,6 +2816,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 // ---------------------------------------------------------------------------
 const CMDK_COMMANDS = [
   { group: "Navigate", label: "Home", hint: "Subject Research Feed", run: () => navigate("home") },
+  { group: "Navigate", label: "Raksha", hint: "Built-in Source-Grounded Assistant", run: () => navigate("ai") },
   { group: "Navigate", label: "More", hint: "All Tools & Settings", run: () => navigate("more") },
   { group: "Tools", label: "Research Projects", hint: "Plan & RQs", run: () => navigate("projects") },
   { group: "Tools", label: "Literature Review", hint: "DOI / arXiv / Matrix", run: () => navigate("literature") },

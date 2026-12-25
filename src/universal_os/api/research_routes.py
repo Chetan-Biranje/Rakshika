@@ -1522,6 +1522,160 @@ class GroundedQaRequest(StrictResearchInput):
     limit: int = Field(default=6, ge=1, le=20)
 
 
+@router.post("/qa")
+def grounded_research_qa(
+    payload: GroundedQaRequest,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Raksha local source-grounded Q&A (zero external AI calls, zero fabrication)."""
+    _ensure_project(session, user.tenant_id, payload.project_id)
+    rag = search_research_rag(
+        session,
+        tenant_id=user.tenant_id,
+        query=payload.question,
+        project_id=payload.project_id,
+        limit=payload.limit,
+    )
+    hits = rag.get("results") or []
+    if not hits:
+        return {
+            "question": rag["query"],
+            "answer_status": "unknown",
+            "summary": "No matching sources, notes, or manuscripts were found in your workspace. Raksha never fabricates citations or unsupported claims.",
+            "citations": [],
+            "external_calls": False,
+        }
+    return {
+        "question": rag["query"],
+        "answer_status": "source_derived",
+        "summary": f"Found {len(hits)} grounded evidence passage(s) in your workspace. Review each source below before citing.",
+        "citations": hits,
+        "external_calls": False,
+    }
+
+
+class BibtexImportRequest(StrictResearchInput):
+    bibtex: str = Field(min_length=10, max_length=200_000)
+    project_id: str | None = None
+
+
+def _parse_bibtex_entries(raw: str) -> list[dict[str, Any]]:
+    """Lightweight safe parser for standard @article/@inproceedings/@misc BibTeX entries."""
+    entries: list[dict[str, Any]] = []
+    blocks = re.split(r"(?=@[A-Za-z]+\s*\{)", raw or "")
+    for block in blocks:
+        m = re.match(r"@([A-Za-z]+)\s*\{\s*([^,]+)\s*,(.*)\}\s*$", block.strip(), re.DOTALL)
+        if not m:
+            continue
+        entry_type = m.group(1).lower()
+        body = m.group(3)
+        fields: dict[str, str] = {}
+        for fm in re.finditer(r"([A-Za-z_][A-Za-z0-9_-]*)\s*=\s*(?:\{((?:[^{}]|\{[^{}]*\})*)\}|\"([^\"]*)\"|([0-9]+))", body):
+            key = fm.group(1).lower()
+            val = fm.group(2) if fm.group(2) is not None else (fm.group(3) if fm.group(3) is not None else fm.group(4))
+            fields[key] = re.sub(r"\s+", " ", (val or "").strip().strip("{}"))
+        title = fields.get("title", "").strip()
+        if not title:
+            continue
+        year_raw = fields.get("year", "")
+        year = int(year_raw) if year_raw.isdigit() and 1800 <= int(year_raw) <= 2100 else None
+        stype = "paper" if entry_type in ("article", "inproceedings", "conference") else ("book" if entry_type == "book" else "misc")
+        entries.append(
+            {
+                "title": title[:400],
+                "authors": fields.get("author", "")[:600],
+                "year": year,
+                "venue": (fields.get("journal") or fields.get("booktitle") or fields.get("publisher") or "")[:240],
+                "doi": fields.get("doi", "").removeprefix("https://doi.org/").removeprefix("http://doi.org/")[:160],
+                "url": fields.get("url", "")[:512],
+                "source_type": stype,
+                "provenance": f"bibtex:{m.group(2).strip()}"[:120],
+            }
+        )
+        if len(entries) >= 100:
+            break
+    return entries
+
+
+@router.post("/sources/import-bibtex", status_code=status.HTTP_201_CREATED)
+def import_bibtex_sources(
+    payload: BibtexImportRequest,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Bulk-import real references from Zotero / Google Scholar BibTeX text."""
+    _ensure_project(session, user.tenant_id, payload.project_id)
+    parsed = _parse_bibtex_entries(payload.bibtex)
+    if not parsed:
+        raise HTTPException(status_code=422, detail="No valid BibTeX entries with a title were found.")
+    existing = session.scalars(select(ResearchSource).where(ResearchSource.tenant_id == user.tenant_id)).all()
+    seen_dois = {(s.doi or "").strip().lower() for s in existing if (s.doi or "").strip()}
+    seen_titles = {re.sub(r"[^a-z0-9]+", " ", (s.title or "").lower()).strip() for s in existing}
+
+    created = 0
+    skipped = 0
+    for item in parsed:
+        norm_title = re.sub(r"[^a-z0-9]+", " ", item["title"].lower()).strip()
+        doi_low = item["doi"].lower()
+        if (doi_low and doi_low in seen_dois) or (norm_title and norm_title in seen_titles):
+            skipped += 1
+            continue
+        row = ResearchSource(
+            id=str(uuid4()),
+            tenant_id=user.tenant_id,
+            project_id=payload.project_id or None,
+            title=item["title"],
+            authors=item["authors"],
+            year=item["year"],
+            venue=item["venue"],
+            doi=item["doi"],
+            url=item["url"],
+            topic="",
+            source_type=item["source_type"],
+            provenance=item["provenance"],
+            abstract_notes="",
+            status="to_read",
+            created_by=user.id,
+        )
+        session.add(row)
+        if doi_low:
+            seen_dois.add(doi_low)
+        if norm_title:
+            seen_titles.add(norm_title)
+        created += 1
+    session.commit()
+    return {"imported": created, "skipped_duplicates": skipped, "total_parsed": len(parsed)}
+
+
+@router.get("/prisma")
+def prisma_summary(
+    project_id: str | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Compute real PRISMA systematic-review flow counts from saved references."""
+    q = select(ResearchSource).where(ResearchSource.tenant_id == user.tenant_id)
+    if project_id:
+        q = q.where(ResearchSource.project_id == project_id)
+    rows = session.scalars(q).all()
+    counts = Counter(r.status for r in rows)
+    identified = len(rows)
+    excluded = counts.get("excluded", 0)
+    screened = identified - counts.get("to_read", 0)
+    included = counts.get("reviewed", 0) + counts.get("cited", 0)
+    reading = counts.get("reading", 0)
+    return {
+        "identified": identified,
+        "to_read": counts.get("to_read", 0),
+        "screened": max(0, screened),
+        "reading": reading,
+        "included": included,
+        "cited": counts.get("cited", 0),
+        "excluded": excluded,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Research Paper Inline Commenting & Review Threads
 # ---------------------------------------------------------------------------

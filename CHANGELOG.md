@@ -2,6 +2,14 @@
 
 All notable changes to **Rakshika** are documented in this file.
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- **Built-in `Raksha` Only (No External AI Keys)**: Restored the clean `Raksha` tab powered exclusively by Rakshika's own local source-grounded Q&A (`POST /api/v1/research/qa`, zero external API calls, zero fake citations). Removed all third-party AI/BYOK providers (Gemini, OpenAI, Claude, DeepSeek, Groq, OpenRouter).
+- **Bulk BibTeX Import (`POST /api/v1/research/sources/import-bibtex`)**: Upload or paste `.bib` files from Zotero / Google Scholar to import up to 100 real references at once with automatic duplicate skipping.
+- **PRISMA Systematic Review Flow (`GET /api/v1/research/prisma`)**: Real counts inside `Analysis` (`Identified` → `To Read` → `Screened` → `Reading` → `Included` → `Cited` → `Excluded`).
+- **All-in-One Research Polish**: `Cite` drawer (APA 7, IEEE, MLA 9, Chicago, BibTeX), 4-column Reading Board (Kanban), Word Count / Reading Time / Section Progress, Pomodoro Focus Timer, `Claim Audit`, `Repro Bundle (.zip)`, `Gap Detector`, `Export Brief (.md)`, `Export Notes (.md)`, `Export .md` chat, and `Duplicate` badge.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

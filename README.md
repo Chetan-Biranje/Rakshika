@@ -6,7 +6,7 @@
 
 <h1>Rakshika</h1>
 
-<p><strong>The open-source, evidence-first research workspace — with zero external AI dependencies.</strong></p>
+<p><strong>Open-source, evidence-first research workspace with built-in Raksha (zero external AI APIs).</strong></p>
 
 <p>
   <a href="https://rakshika.chetanbiranje.dev/"><img src="https://img.shields.io/badge/Live%20App-rakshika.chetanbiranje.dev-007aff?style=flat-square" alt="Live App" /></a>
@@ -82,14 +82,15 @@ Researchers usually split their work across PDFs, bookmarks, spreadsheets, AI ch
 
 ---
 
-## 2-Section Product Design
+## 3-Section Product Design
 
-Rakshika organizes everything into **2 calm, non-overlapping sections** (with a floating bottom bar and slide-out drawer):
+Rakshika organizes everything into **3 calm, non-overlapping sections** (with a floating bottom bar and slide-out drawer):
 
 | Section | Purpose |
 | :--- | :--- |
-| **`Home`** | **Subject-Based Research Feed.** Pick any focus topic (automatically adapts from your project domains & recent topics). Pulls **real recent papers from arXiv + OpenAlex**, with 1-click **`+ Save to Literature`**, **Focus Timer (Pomodoro)**, workspace search, and clickable stats. |
-| **`More`** | **2×4 Tools Grid + Global Search + Settings.** Instant access to *Projects, Literature, Notes, Experiments, Datasets, Analysis, Papers, Library*, **`Ctrl K`** command palette, **Install Rakshika App**, **Full JSON Export**, Light/Dark theme, MFA, and sessions. |
+| **`Home`** | **Subject-Based Research Feed.** Pick any focus topic (auto-adapts from your project domains & recent topics). Pulls **real recent papers from arXiv + OpenAlex**, with 1-click **`+ Save to Literature`**, **Focus Timer (Pomodoro)**, workspace search, and clickable stats. |
+| **`Raksha`** | **Built-In Source-Grounded Assistant.** Private, zero-external-AI assistant that searches strictly inside your saved papers, notes, and drafts with `source_derived` / `unknown` badges, citations, **`Save as Note`**, **`Export .md`**, and persistent chat history. |
+| **`More`** | **2×4 Tools Grid + Global Search + Settings.** Instant access to *Projects, Literature (with BibTeX bulk import, Cite drawer & Kanban), Notes, Experiments, Datasets, Analysis (with PRISMA flow), Papers (with Claim Audit & Repro Bundle ZIP), Library*, **`Ctrl K`** search, **Install Rakshika App**, **Full JSON Export**, Light/Dark theme, MFA, and sessions. |
 
 ---
 

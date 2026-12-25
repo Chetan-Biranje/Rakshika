@@ -1950,7 +1950,72 @@ async function loadPapers() {
   const conclusion = node("textarea"); conclusion.placeholder = "Conclusion & future work…";
   const submit = node("button", "primary", "Save Manuscript"); submit.type = "submit";
   const r1 = node("div", "form-row"); r1.append(labeledField("Project", proj), labeledField("Title", title), labeledField("Authors", authors));
-  form.append(r1, labeledField("Abstract", abstract), labeledField("Introduction", intro), labeledField("Methodology", method), labeledField("Results", results), labeledField("Conclusion", conclusion), submit);
+  const tplRow = node("div", "subject-chips");
+  const PAPER_TEMPLATES = [
+    {
+      label: "IEEE Conference",
+      abstract: "Background: ...\nProblem: ...\nMethod: ...\nKey Findings: ...\nConclusion: ...",
+      intro: "1. Motivation and real-world context.\n2. Problem statement.\n3. Summary of contributions (cite prior work using \\cite{key}).",
+      method: "System/study architecture, dataset provenance, baseline selection, evaluation metrics, and hardware/software environment.",
+      results: "Quantitative comparison table/metrics against baselines. Attach verified sources for every numeric claim.",
+      conclusion: "Summary of findings, limitations, threats to validity, and future work.",
+    },
+    {
+      label: "ACM SIGCONF",
+      abstract: "Concise 150-200 word summary covering context, research question, method, and empirical evidence.",
+      intro: "Introduce the research gap, define clear RQs (RQ1, RQ2), and list concrete artifact/paper contributions.",
+      method: "Study protocol, participant/dataset selection, instrumentation, and reproducibility checklist.",
+      results: "Findings organized by RQ1, RQ2 with effect sizes and citations.",
+      conclusion: "Implications, limitations, and ethics/availability statement.",
+    },
+    {
+      label: "APA 7 Paper",
+      abstract: "Single-paragraph summary (150-250 words) without indentation covering purpose, method, results, and implications.",
+      intro: "Theoretical framework, literature synthesis, and clearly stated hypotheses.",
+      method: "Participants/Sample, Materials/Measures, Procedure, and Analytic Plan.",
+      results: "Descriptive statistics and hypothesis tests with exact p-values/confidence intervals.",
+      conclusion: "Interpretation, practical implications, limitations, and directions for future research.",
+    },
+    {
+      label: "PRISMA Review",
+      abstract: "Objective, databases searched (arXiv, OpenAlex), eligibility criteria, number of included studies, and synthesis.",
+      intro: "Why a systematic literature review is needed and exact review questions.",
+      method: "Search strings, date range, inclusion/exclusion criteria, screening process, and PRISMA flow counts.",
+      results: "Identified -> Screened -> Included -> Excluded counts, study characteristics matrix, and thematic synthesis.",
+      conclusion: "Open research gaps, publication bias/limitations, and recommended future benchmarks.",
+    },
+    {
+      label: "Thesis Chapter",
+      abstract: "Executive summary of chapter objectives and key takeaways.",
+      intro: "Chapter overview and connection to overall dissertation thesis statement.",
+      method: "Detailed design choices, assumptions, mathematical formulation, and validation plan.",
+      results: "Empirical evidence, case studies, ablation analysis, and discussion of edge cases.",
+      conclusion: "Chapter summary and transition to the next chapter.",
+    },
+    {
+      label: "Lab Report",
+      abstract: "Brief summary of experiment goal, setup, primary outcome, and error margin.",
+      intro: "Objective, theory/background, and expected hypothesis.",
+      method: "Apparatus/environment, software versions, parameters, and step-by-step procedure.",
+      results: "Observed measurements, anomalies, tables/plots, and uncertainty.",
+      conclusion: "Whether hypothesis was supported, sources of error, and next experiment.",
+    },
+  ];
+  for (const tpl of PAPER_TEMPLATES) {
+    const tBtn = node("button", "subject-chip", tpl.label);
+    tBtn.type = "button";
+    tBtn.addEventListener("click", () => {
+      abstract.value = tpl.abstract;
+      intro.value = tpl.intro;
+      method.value = tpl.method;
+      results.value = tpl.results;
+      conclusion.value = tpl.conclusion;
+      showToast(`Loaded ${tpl.label} starter template.`);
+    });
+    tplRow.append(tBtn);
+  }
+  const tplLabel = node("span", "muted", "Start from a ready Overleaf / paper format:");
+  form.append(tplLabel, tplRow, r1, labeledField("Abstract", abstract), labeledField("Introduction", intro), labeledField("Methodology", method), labeledField("Results", results), labeledField("Conclusion", conclusion), submit);
   content.append(form);
 
   const panel = node("div", "panel");
@@ -2204,7 +2269,33 @@ async function loadPapers() {
         const st = zipStyleSel.value;
         downloadFile(`/api/v1/research/papers/${p.id}/reproducibility-bundle?style=${st}`, `rakshika-repro-${p.id}.zip`).catch((e) => showToast(e.message, true));
       });
-      actions.append(auditBtn, reproBtn, zipStyleSel);
+      const printBtn = node("button", "secondary", "Print / Save PDF");
+      printBtn.type = "button";
+      printBtn.addEventListener("click", () => {
+        const win = window.open("", "_blank", "noopener,noreferrer");
+        if (!win) { showToast("Allow pop-ups to print or save PDF.", true); return; }
+        const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const secs = [
+          ["Abstract", p.abstract],
+          ["1. Introduction", p.introduction],
+          ["2. Related Work", p.related_work],
+          ["3. Methodology", p.methodology],
+          ["4. Results", p.results],
+          ["5. Discussion", p.discussion],
+          ["6. Limitations", p.limitations],
+          ["7. Conclusion", p.conclusion],
+        ].filter(([, txt]) => (txt || "").trim());
+        win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.title)}</title><style>body{font-family:Georgia,serif;max-width:740px;margin:40px auto;padding:0 24px;line-height:1.65;color:#111}h1{font-size:24px;margin-bottom:4px}.authors{color:#555;margin-bottom:24px}h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;margin-top:22px;border-bottom:1px solid #ddd;padding-bottom:4px}p{white-space:pre-wrap}</style></head><body><h1>${esc(p.title)}</h1><div class="authors">${esc(p.authors || "")}</div>${secs.map(([h, t]) => `<h2>${esc(h)}</h2><p>${esc(t)}</p>`).join("")}</body></html>`);
+        win.document.close();
+        win.focus();
+        win.print();
+      });
+      const overleafLink = node("a", "secondary", "Open Overleaf ↗");
+      overleafLink.href = "https://www.overleaf.com/project";
+      overleafLink.target = "_blank";
+      overleafLink.rel = "noopener noreferrer";
+      overleafLink.style.textDecoration = "none";
+      actions.append(auditBtn, reproBtn, printBtn, overleafLink, zipStyleSel);
       const del = node("button", "danger", "Delete");
       del.addEventListener("click", async () => {
         try {

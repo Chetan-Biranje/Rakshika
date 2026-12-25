@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "Rakshika: Open-Source Evidence-First Research Workspace"
+message: "If you use Rakshika in your research or workflow, please cite it using this metadata."
+type: software
+version: 0.3.1
+date-released: "2026-12-26"
+license: Apache-2.0
+repository-code: "https://github.com/Chetan-Biranje/Rakshika"
+url: "https://rakshika.chetanbiranje.dev"
+authors:
+  - family-names: Biranje
+    given-names: Chetan
+    alias: Chetan-Biranje
+keywords:
+  - research
+  - literature-review
+  - latex
+  - overleaf
+  - arxiv
+  - openalex
+  - bibtex
+  - prisma
+  - open-source

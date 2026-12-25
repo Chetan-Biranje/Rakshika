@@ -15,9 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from universal_os.ai.byok import BYOKProviderError, ProviderId, invoke_byok_chat, list_byok_providers
 from universal_os.ai.rag import search_research_rag
-from universal_os.ai.security import PromptSecurityError
 from universal_os.api.dependencies import get_current_user, require_any_permission
 from universal_os.core.audit import write_audit_event
 from universal_os.core.errors import ResourceNotFound
@@ -1524,39 +1522,6 @@ class GroundedQaRequest(StrictResearchInput):
     limit: int = Field(default=6, ge=1, le=20)
 
 
-@router.post("/qa")
-def grounded_research_qa(
-    payload: GroundedQaRequest,
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-) -> dict[str, Any]:
-    """Answer a research question strictly from stored tenant sources/notes (zero fabrication)."""
-    _ensure_project(session, user.tenant_id, payload.project_id)
-    rag = search_research_rag(
-        session,
-        tenant_id=user.tenant_id,
-        query=payload.question,
-        project_id=payload.project_id,
-        limit=payload.limit,
-    )
-    hits = rag.get("results") or []
-    if not hits:
-        return {
-            "question": rag["query"],
-            "answer_status": "unknown",
-            "summary": "No matching sources, notes, or manuscripts were found in your workspace. Raksha refuses to fabricate citations or unsupported claims.",
-            "citations": [],
-            "external_calls": False,
-        }
-    return {
-        "question": rag["query"],
-        "answer_status": "source_derived",
-        "summary": f"Found {len(hits)} grounded evidence passage(s) in your workspace. Review each source below before citing.",
-        "citations": hits,
-        "external_calls": False,
-    }
-
-
 # ---------------------------------------------------------------------------
 # Research Paper Inline Commenting & Review Threads
 # ---------------------------------------------------------------------------
@@ -1757,77 +1722,6 @@ def get_subject_feed(
         "source": source,
         "status": "unavailable" if errors else "ok",
         "message": "; ".join(errors) if errors else f"No recent works found for '{cleaned}'.",
-    }
-
-
-# ---------------------------------------------------------------------------
-# Raksha BYOK Multi-Provider AI Chat (Gemini, OpenAI, Claude, DeepSeek, Groq, OpenRouter)
-# ---------------------------------------------------------------------------
-
-class RakshaChatRequest(StrictResearchInput):
-    question: str = Field(min_length=2, max_length=2000)
-    provider: ProviderId = "local_rag"
-    model: str | None = Field(default=None, max_length=120)
-    api_key: str = Field(default="", max_length=512)
-
-
-@router.get("/chat/providers")
-def get_chat_providers(user: User = Depends(get_current_user)) -> dict[str, Any]:
-    """List supported BYOK AI providers (keys are never stored on the server)."""
-    _ = user
-    return {"providers": list_byok_providers()}
-
-
-@router.post("/chat")
-def raksha_chat(
-    payload: RakshaChatRequest,
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-) -> dict[str, Any]:
-    """Grounded AI chat for Raksha. API keys are used strictly in-memory and never saved."""
-    rag = search_research_rag(session, tenant_id=user.tenant_id, query=payload.question, limit=6)
-    citations = rag.get("results") or []
-
-    if payload.provider == "local_rag":
-        if citations:
-            top = citations[0]
-            return {
-                "provider": "local_rag",
-                "model": "rakshika-local-rag-v1",
-                "answer_status": "source_derived",
-                "answer": f"Found {len(citations)} matching record(s) in your workspace. Top match: '{top['title']}'.",
-                "citations": citations,
-                "external_calls": False,
-            }
-        return {
-            "provider": "local_rag",
-            "model": "rakshika-local-rag-v1",
-            "answer_status": "unknown",
-            "answer": "No matching saved evidence found in your workspace yet. Add papers/notes or choose an AI provider with your API key.",
-            "citations": [],
-            "external_calls": False,
-        }
-
-    try:
-        res = invoke_byok_chat(
-            provider=payload.provider,
-            model=payload.model,
-            api_key=payload.api_key,
-            question=payload.question,
-            evidence_citations=citations,
-        )
-    except PromptSecurityError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except BYOKProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-
-    return {
-        "provider": res["provider"],
-        "model": res["model"],
-        "answer_status": "source_derived" if citations else "ai_ungrounded",
-        "answer": res["answer"],
-        "citations": citations,
-        "external_calls": True,
     }
 
 

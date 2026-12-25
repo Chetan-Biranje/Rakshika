@@ -18,18 +18,18 @@
 
   <!-- Title & Subtitle -->
   <text x="176" y="128" fill="#fafafa" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.2">Rakshika</text>
-  <text x="176" y="162" fill="#a1a1aa" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="20" font-weight="400">AI-Powered Research Platform · Evidence-First · Open Source</text>
+  <text x="176" y="162" fill="#a1a1aa" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="20" font-weight="400">Open-Source Research Workspace · Evidence-First · Zero External AI</text>
 
   <!-- Feature Pills -->
   <g transform="translate(76, 208)" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="500">
     <rect x="0" y="0" width="144" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
-    <text x="72" y="23" fill="#e4e4e7" text-anchor="middle">arXiv Live Feed</text>
+    <text x="72" y="23" fill="#e4e4e7" text-anchor="middle">arXiv &amp; OpenAlex</text>
 
     <rect x="158" y="0" width="150" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
-    <text x="233" y="23" fill="#e4e4e7" text-anchor="middle">Local RAG Search</text>
+    <text x="233" y="23" fill="#e4e4e7" text-anchor="middle">Literature Matrix</text>
 
     <rect x="322" y="0" width="132" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
-    <text x="388" y="23" fill="#e4e4e7" text-anchor="middle">Raksha AI Chat</text>
+    <text x="388" y="23" fill="#e4e4e7" text-anchor="middle">Claim Audit</text>
 
     <rect x="468" y="0" width="160" height="36" rx="18" fill="#27272a" stroke="#3f3f46"/>
     <text x="548" y="23" fill="#e4e4e7" text-anchor="middle">LaTeX / Overleaf</text>

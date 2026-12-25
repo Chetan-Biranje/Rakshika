@@ -721,13 +721,6 @@ async function loadMore() {
     "Two-factor auth, audit & privacy",
     () => navigate("settings"),
   );
-  addRow(
-    group1,
-    '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>',
-    "AI Providers (Free / Paid)",
-    "Ollama local, Aelyrix, or BYO endpoint",
-    () => navigate("ai"),
-  );
   content.append(group1);
 
   const group2 = node("div", "settings-group");
@@ -1322,437 +1315,6 @@ async function loadLiterature() {
       });
       form.reset();
       showToast("Reference saved.");
-      await render();
-    } catch (err) { showToast(err.message, true); }
-  });
-  await render();
-}
-
-// ---------------------------------------------------------------------------
-// 4. Raksha — Dedicated AI Research Chat & Grounded Q&A
-// ---------------------------------------------------------------------------
-async function loadAi() {
-  const content = setContent("Raksha");
-  const shell = node("div", "raksha-shell");
-
-  const headCard = node("div", "raksha-head-card");
-  const identity = node("div", "raksha-identity");
-  identity.append(node("div", "raksha-avatar", "R"));
-  const idText = node("div");
-  idText.append(
-    node("strong", "", "Raksha"),
-    node("small", "", "Source-grounded AI · Zero fake citations"),
-  );
-  identity.append(idText);
-  const headActs = node("div", "actions");
-  const exportChatBtn = node("button", "secondary", "Export .md");
-  exportChatBtn.type = "button";
-  exportChatBtn.addEventListener("click", () => {
-    if (!state.rakshaMessages?.length) { showToast("No chat messages to export yet.", true); return; }
-    const lines = ["# Raksha Research Session", ""];
-    for (const m of state.rakshaMessages) {
-      lines.push(m.role === "user" ? `### You\n${m.text}\n` : `### Raksha (${m.status || "reply"})\n${m.text}\n`);
-      if (m.citations?.length) {
-        lines.push("**Citations:**");
-        for (const c of m.citations) lines.push(`- ${c.title} (${c.citation_hint || c.provenance || "source"})`);
-        lines.push("");
-      }
-    }
-    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "raksha-chat-export.md";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showToast("Raksha chat exported (.md).");
-  });
-  const newChatBtn = node("button", "secondary", "New Chat");
-  newChatBtn.type = "button";
-  const cfgToggle = node("button", "secondary", "Model & API Key");
-  cfgToggle.type = "button";
-  headActs.append(exportChatBtn, newChatBtn, cfgToggle);
-  headCard.append(identity, headActs);
-  shell.append(headCard);
-
-  // Clean BYOK Multi-Provider Selector (Gemini, ChatGPT, Claude, DeepSeek, Groq, OpenRouter, Local RAG)
-  const byokPanel = node("div", "panel hidden");
-  byokPanel.append(
-    node("h2", "", "Choose AI Model (Free or Paid — Your Own API Key)"),
-    node("p", "muted", "Your API key stays ONLY in this browser tab (sessionStorage) and is NEVER saved on Rakshika's server or database."),
-  );
-  const byokProvSel = node("select");
-  const byokModelInput = node("input");
-  byokModelInput.type = "text";
-  byokModelInput.placeholder = "Model name (optional)";
-  const byokKeyInput = node("input");
-  byokKeyInput.type = "password";
-  byokKeyInput.autocomplete = "off";
-  byokKeyInput.placeholder = "Paste API key here (leave empty for Local RAG)";
-  const byokKeyLink = node("a", "link-btn", "Get API key");
-  byokKeyLink.target = "_blank";
-  byokKeyLink.rel = "noopener noreferrer";
-  byokKeyLink.classList.add("hidden");
-  const byokSaveRow = node("div", "actions");
-  const byokSaveBtn = node("button", "primary", "Use This Model");
-  byokSaveBtn.type = "button";
-  const byokClearBtn = node("button", "secondary", "Clear Key");
-  byokClearBtn.type = "button";
-  const byokRememberLabel = node("label", "muted");
-  byokRememberLabel.style.display = "inline-flex";
-  byokRememberLabel.style.alignItems = "center";
-  byokRememberLabel.style.gap = "6px";
-  byokRememberLabel.style.margin = "4px 0 8px";
-  const byokRememberCheck = node("input");
-  byokRememberCheck.type = "checkbox";
-  byokRememberCheck.style.width = "auto";
-  byokRememberLabel.append(byokRememberCheck, node("span", "", "Remember key on this personal device (don't ask again)"));
-  byokSaveRow.append(byokSaveBtn, byokClearBtn, byokKeyLink);
-  const byokFormRow = node("div", "form-row");
-  byokFormRow.append(labeledField("AI Provider", byokProvSel), labeledField("Model", byokModelInput));
-  byokPanel.append(byokFormRow, labeledField("API Key (never saved on server)", byokKeyInput), byokRememberLabel, byokSaveRow);
-
-  const byokCatalog = [
-    { id: "local_rag", label: "Local RAG (Offline · Free)", default_model: "rakshika-local-rag-v1", requires_key: false, key_url: "" },
-    { id: "gemini", label: "Google Gemini (Free / Paid)", default_model: "gemini-2.5-flash", requires_key: true, key_url: "https://aistudio.google.com/apikey" },
-    { id: "groq", label: "Groq (Free Tier / Fast)", default_model: "llama-3.3-70b-versatile", requires_key: true, key_url: "https://console.groq.com/keys" },
-    { id: "openrouter", label: "OpenRouter (Free & Paid Models)", default_model: "deepseek/deepseek-r1:free", requires_key: true, key_url: "https://openrouter.ai/keys" },
-    { id: "openai", label: "OpenAI / ChatGPT (Paid)", default_model: "gpt-4o-mini", requires_key: true, key_url: "https://platform.openai.com/api-keys" },
-    { id: "anthropic", label: "Anthropic Claude (Paid)", default_model: "claude-3-5-haiku-latest", requires_key: true, key_url: "https://console.anthropic.com/settings/keys" },
-    { id: "deepseek", label: "DeepSeek (Paid / Low-cost)", default_model: "deepseek-chat", requires_key: true, key_url: "https://platform.deepseek.com/api_keys" },
-  ];
-  for (const p of byokCatalog) {
-    const o = node("option", "", p.label);
-    o.value = p.id;
-    byokProvSel.append(o);
-  }
-  const getByokStore = (key) => sessionStorage.getItem(key) || localStorage.getItem(key) || "";
-  function loadByokState() {
-    const prov = getByokStore("rakshika_byok_provider") || "local_rag";
-    const meta = byokCatalog.find((p) => p.id === prov) || byokCatalog[0];
-    byokProvSel.value = meta.id;
-    byokModelInput.value = getByokStore("rakshika_byok_model") || meta.default_model;
-    const savedLocal = localStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
-    const savedSession = sessionStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
-    byokKeyInput.value = savedSession || savedLocal;
-    byokRememberCheck.checked = Boolean(savedLocal);
-    byokKeyInput.disabled = !meta.requires_key;
-    byokModelInput.disabled = !meta.requires_key;
-    byokRememberCheck.disabled = !meta.requires_key;
-    if (meta.key_url) {
-      byokKeyLink.href = meta.key_url;
-      byokKeyLink.classList.remove("hidden");
-    } else {
-      byokKeyLink.classList.add("hidden");
-    }
-    idText.lastChild.textContent = meta.requires_key
-      ? `${meta.label.split(" (")[0]} · ${byokModelInput.value || meta.default_model}`
-      : "Source-grounded AI · Local RAG (Free)";
-  }
-  byokProvSel.addEventListener("change", () => {
-    const meta = byokCatalog.find((p) => p.id === byokProvSel.value) || byokCatalog[0];
-    byokModelInput.value = meta.default_model;
-    const savedLocal = localStorage.getItem(`rakshika_byok_key_${meta.id}`) || "";
-    byokKeyInput.value = sessionStorage.getItem(`rakshika_byok_key_${meta.id}`) || savedLocal;
-    byokRememberCheck.checked = Boolean(savedLocal);
-    byokKeyInput.disabled = !meta.requires_key;
-    byokModelInput.disabled = !meta.requires_key;
-    byokRememberCheck.disabled = !meta.requires_key;
-    if (meta.key_url) {
-      byokKeyLink.href = meta.key_url;
-      byokKeyLink.classList.remove("hidden");
-    } else {
-      byokKeyLink.classList.add("hidden");
-    }
-  });
-  byokSaveBtn.addEventListener("click", () => {
-    const meta = byokCatalog.find((p) => p.id === byokProvSel.value) || byokCatalog[0];
-    if (meta.requires_key && byokKeyInput.value.trim().length < 8) {
-      showToast(`Enter a valid API key for ${meta.label}.`, true);
-      return;
-    }
-    const targetStore = byokRememberCheck.checked ? localStorage : sessionStorage;
-    const otherStore = byokRememberCheck.checked ? sessionStorage : localStorage;
-    targetStore.setItem("rakshika_byok_provider", meta.id);
-    targetStore.setItem("rakshika_byok_model", byokModelInput.value.trim() || meta.default_model);
-    otherStore.removeItem("rakshika_byok_provider");
-    otherStore.removeItem("rakshika_byok_model");
-    if (meta.requires_key) {
-      targetStore.setItem(`rakshika_byok_key_${meta.id}`, byokKeyInput.value.trim());
-      otherStore.removeItem(`rakshika_byok_key_${meta.id}`);
-    }
-    loadByokState();
-    byokPanel.classList.add("hidden");
-    showToast(`Active model set to ${meta.label}.`);
-  });
-  byokClearBtn.addEventListener("click", () => {
-    const prov = byokProvSel.value;
-    sessionStorage.removeItem(`rakshika_byok_key_${prov}`);
-    localStorage.removeItem(`rakshika_byok_key_${prov}`);
-    sessionStorage.removeItem("rakshika_byok_provider");
-    localStorage.removeItem("rakshika_byok_provider");
-    sessionStorage.removeItem("rakshika_byok_model");
-    localStorage.removeItem("rakshika_byok_model");
-    loadByokState();
-    showToast("API key cleared from this device.");
-  });
-  loadByokState();
-  shell.append(byokPanel);
-
-  // Quick prompt pills
-  const templates = node("div", "cite-chips");
-  const composerInput = node("input");
-  composerInput.type = "text";
-  composerInput.required = true;
-  composerInput.placeholder = "Message Raksha… (answered from your saved research)";
-  for (const [label, text] of [
-    ["RQ Analysis", "Analyze the clarity, scope, and measurability of: "],
-    ["Gap Summary", "What research gaps exist in my saved sources?"],
-    ["Reviewer #2", "List threats to validity and weak assumptions in my draft"],
-    ["Methodology Check", "Check reproducibility: seeds, environment, metrics, limitations"],
-    ["Abstract Outline", "Suggest an IMRaD outline from my verified notes"],
-  ]) {
-    const chip = node("button", "subject-chip", label);
-    chip.type = "button";
-    chip.addEventListener("click", () => {
-      composerInput.value = text;
-      composerInput.focus();
-    });
-    templates.append(chip);
-  }
-
-  // Chat stream
-  const stream = node("div", "chat-stream");
-  function renderStream() {
-    stream.replaceChildren();
-    if (!state.rakshaMessages.length) {
-      const welcome = node("div", "chat-bubble assistant");
-      welcome.append(
-        node("div", "", "Hi! Ask me anything about your saved literature, notes, or drafts. I only cite real evidence in your workspace and never invent references."),
-      );
-      stream.append(welcome);
-      return;
-    }
-    for (const msg of state.rakshaMessages) {
-      const bubble = node("div", `chat-bubble ${msg.role}`);
-      bubble.append(node("div", "", msg.text));
-      if (msg.role === "assistant") {
-        const meta = node("div", "meta-row");
-        if (msg.status) meta.append(badge(msg.status));
-        if (msg.text) {
-          const saveNoteBtn = node("button", "secondary", "Save as Note");
-          saveNoteBtn.type = "button";
-          saveNoteBtn.style.fontSize = "11px";
-          saveNoteBtn.style.padding = "3px 8px";
-          saveNoteBtn.addEventListener("click", async () => {
-            try {
-              await api("/api/v1/research/notes", {
-                method: "POST",
-                json: {
-                  title: (msg.question || "Raksha Insight").slice(0, 140),
-                  body: msg.text,
-                  category: "finding",
-                  evidence_status: msg.status === "source_derived" ? "source_derived" : "hypothesis",
-                  tags: ["raksha"],
-                },
-              });
-              saveNoteBtn.textContent = "Saved";
-              saveNoteBtn.disabled = true;
-              showToast("Saved to Research Notes.");
-            } catch (err) {
-              showToast(err.message, true);
-            }
-          });
-          meta.append(saveNoteBtn);
-        }
-        bubble.append(meta);
-        if (msg.citations?.length) {
-          const cites = node("div", "chat-citations");
-          for (const c of msg.citations) {
-            const item = node("div", "chat-cite-item");
-            item.append(
-              node("strong", "", c.title),
-              node("span", "muted", c.snippet || ""),
-            );
-            const cm = node("div", "meta-row");
-            cm.append(badge(c.evidence_status), badge(`score ${c.score}`), badge(c.citation_hint || c.provenance));
-            item.append(cm);
-            cites.append(item);
-          }
-          bubble.append(cites);
-        }
-      }
-      stream.append(bubble);
-    }
-    stream.scrollTop = stream.scrollHeight;
-  }
-  loadSavedChats();
-  newChatBtn.addEventListener("click", () => {
-    state.rakshaMessages = [];
-    persistChats();
-    renderStream();
-    showToast("Started a new Raksha chat.");
-  });
-  renderStream();
-
-  // Floating composer
-  const composer = node("form", "chat-composer");
-  const plusBtn = node("button", "circle-btn", "+");
-  plusBtn.type = "button";
-  plusBtn.title = "Configure AI providers";
-  plusBtn.setAttribute("aria-label", "Configure AI providers");
-  const sendBtn = node("button", "chat-send-btn", "Send");
-  sendBtn.type = "submit";
-  composer.append(plusBtn, composerInput, sendBtn);
-
-  composer.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const question = composerInput.value.trim();
-    if (!question) return;
-    composerInput.value = "";
-    state.rakshaMessages.push({ role: "user", text: question });
-    persistChats();
-    renderStream();
-    sendBtn.disabled = true;
-    sendBtn.textContent = "…";
-    try {
-      const activeProv = getByokStore("rakshika_byok_provider") || "local_rag";
-      const activeModel = getByokStore("rakshika_byok_model") || "";
-      const activeKey = getByokStore(`rakshika_byok_key_${activeProv}`) || "";
-      const res = await api("/api/v1/research/chat", {
-        method: "POST",
-        json: {
-          question,
-          provider: activeProv,
-          model: activeModel || null,
-          api_key: activeKey,
-        },
-      });
-      state.rakshaMessages.push({
-        role: "assistant",
-        question,
-        text: res.answer || "Checked your workspace evidence.",
-        status: res.answer_status,
-        citations: res.citations || [],
-      });
-    } catch (err) {
-      state.rakshaMessages.push({
-        role: "assistant",
-        question,
-        text: err.message || "Unable to query Raksha right now.",
-        status: "unknown",
-        citations: [],
-      });
-    } finally {
-      sendBtn.disabled = false;
-      sendBtn.textContent = "Send";
-      persistChats();
-      renderStream();
-    }
-  });
-  if (state.pendingRakshaPrompt) {
-    composerInput.value = state.pendingRakshaPrompt;
-    state.pendingRakshaPrompt = "";
-    composerInput.focus();
-  }
-
-  // Collapsible provider config & runs panel
-  const advancedWrap = node("div", "hidden");
-  const provForm = node("form", "panel");
-  provForm.append(node("h2", "", "Configure Raksha Provider (Local Free or Optional Paid BYO)"));
-  const name = node("input"); name.required = true; name.value = "Raksha Local";
-  const kind = node("select");
-  for (const [val, lbl] of [
-    ["disabled", "Disabled (offline)"],
-    ["local_ollama", "Local Ollama (Free)"],
-    ["aelyrix_local", "Aelyrix Local (Free)"],
-    ["openai_compatible_local", "OpenAI-Compatible / Paid BYO Endpoint"],
-  ]) {
-    const o = node("option", "", lbl); o.value = val; kind.append(o);
-  }
-  const baseUrl = node("input"); baseUrl.placeholder = "http://127.0.0.1:11434";
-  const model = node("input"); model.placeholder = "qwen2.5:7b";
-  const r1 = node("div", "form-row"); r1.append(labeledField("Assistant name", name), labeledField("Provider backend", kind));
-  const r2 = node("div", "form-row"); r2.append(labeledField("Endpoint URL", baseUrl), labeledField("Model name", model));
-  const saveProv = node("button", "primary", "Save Raksha Provider"); saveProv.type = "submit";
-  provForm.append(r1, r2, saveProv);
-
-  const runForm = node("form", "panel");
-  runForm.append(node("h2", "", "Submit Screened LLM Task"));
-  const providerSel = node("select"); providerSel.required = true;
-  const taskType = node("select");
-  for (const t of ["summarize", "classify", "qa_review", "draft_work_item"]) {
-    const o = node("option", "", t); o.value = t; taskType.append(o);
-  }
-  const prompt = node("textarea"); prompt.required = true; prompt.placeholder = "Prompt screened for prompt injection and redacted before saving…";
-  const submitRun = node("button", "primary", "Submit to Raksha"); submitRun.type = "submit";
-  const rr = node("div", "form-row"); rr.append(labeledField("Provider", providerSel), labeledField("Task type", taskType));
-  runForm.append(rr, labeledField("Research prompt", prompt), submitRun);
-
-  const runsPanel = node("div", "panel");
-  runsPanel.append(node("h2", "", "Recent Raksha Runs"));
-  const runsList = node("div", "list");
-  runsPanel.append(runsList);
-  advancedWrap.append(provForm, runForm, runsPanel);
-
-  const toggleAdv = () => byokPanel.classList.toggle("hidden");
-  cfgToggle.addEventListener("click", toggleAdv);
-  plusBtn.addEventListener("click", toggleAdv);
-
-  shell.append(stream, templates, composer, advancedWrap);
-  content.append(shell);
-
-  async function render() {
-    const provs = await api("/api/v1/ai/providers").catch(() => ({ items: [] }));
-    providerSel.replaceChildren();
-    for (const p of provs.items || []) {
-      const o = node("option", "", `${p.name} (${p.provider_kind})`);
-      o.value = p.id;
-      providerSel.append(o);
-    }
-    const runs = await api("/api/v1/ai/runs?limit=30").catch(() => ({ items: [] }));
-    runsList.replaceChildren();
-    if (!runs.items?.length) {
-      runsList.append(empty("No AI research runs submitted yet."));
-      return;
-    }
-    for (const r of runs.items) {
-      const card = node("div", "list-card");
-      const info = node("div");
-      info.append(node("h3", "", `${r.task_type}`), node("p", "", r.prompt_summary));
-      if (r.error) info.append(node("p", "error", r.error));
-      const meta = node("div", "meta-row");
-      meta.append(badge(r.status));
-      info.append(meta);
-      card.append(info);
-      runsList.append(card);
-    }
-  }
-
-  provForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await api("/api/v1/ai/providers", {
-        method: "POST",
-        json: { name: name.value, provider_kind: kind.value, base_url: baseUrl.value, model_name: model.value, require_human_approval: true },
-      });
-      provForm.reset();
-      showToast("AI provider registered.");
-      await render();
-    } catch (err) { showToast(err.message, true); }
-  });
-
-  runForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await api("/api/v1/ai/runs", {
-        method: "POST",
-        json: { provider_id: providerSel.value, task_type: taskType.value, prompt_summary: prompt.value },
-      });
-      prompt.value = "";
-      showToast("AI task submitted (awaiting human approval if required).");
       await render();
     } catch (err) { showToast(err.message, true); }
   });
@@ -2413,21 +1975,12 @@ async function loadPapers() {
           showToast(err.message, true);
         }
       });
-      const rev2Btn = node("button", "secondary", "Reviewer #2");
-      rev2Btn.addEventListener("click", async () => {
-        state.pendingRakshaPrompt =
-          `Act as a strict IEEE/ACM Reviewer #2. Audit this draft paper ("${p.title}") for missing baselines, unsupported claims, threats to validity, weak limitations, and reproducibility gaps.\n\n` +
-          `ABSTRACT:\n${(p.abstract || "").slice(0, 600)}\n\n` +
-          `METHODOLOGY:\n${(p.methodology || "").slice(0, 600)}\n\n` +
-          `RESULTS:\n${(p.results || "").slice(0, 600)}`;
-        await navigate("ai");
-      });
       const reproBtn = node("button", "secondary", "Repro Bundle (.zip)");
       reproBtn.addEventListener("click", () => {
         const st = zipStyleSel.value;
         downloadFile(`/api/v1/research/papers/${p.id}/reproducibility-bundle?style=${st}`, `rakshika-repro-${p.id}.zip`).catch((e) => showToast(e.message, true));
       });
-      actions.append(auditBtn, rev2Btn, reproBtn, zipStyleSel);
+      actions.append(auditBtn, reproBtn, zipStyleSel);
       const del = node("button", "danger", "Delete");
       del.addEventListener("click", async () => {
         try {
@@ -2502,19 +2055,6 @@ async function loadLibrary() {
       const actions = node("div", "actions");
       const dl = node("button", "secondary", "Download");
       dl.addEventListener("click", () => downloadFile(`/api/v1/shared/documents/${d.id}/download`, d.title).catch((e) => showToast(e.message, true)));
-      const sumBtn = node("button", "primary", "Summarize with Raksha");
-      sumBtn.addEventListener("click", async () => {
-        try {
-          const ext = await api(`/api/v1/shared/documents/${d.id}/extract-text`);
-          if (!ext.text) {
-            showToast("No extractable text found in this file (e.g., scanned PDF or image).", true);
-            return;
-          }
-          state.pendingRakshaPrompt = `Summarize this research file ("${d.title}") with key findings, methodology, and limitations:\n\n${ext.text.slice(0, 1400)}`;
-          await navigate("ai");
-        } catch (err) { showToast(err.message, true); }
-      });
-      actions.append(sumBtn);
       const extBtn = node("button", "secondary", "Extract → Note");
       extBtn.addEventListener("click", async () => {
         try {
@@ -2679,7 +2219,6 @@ const PAGES = {
   dashboard: loadHome,
   projects: loadProjects,
   literature: loadLiterature,
-  ai: loadAi,
   notes: loadNotes,
   experiments: loadExperiments,
   datasets: loadDatasets,
@@ -2704,7 +2243,7 @@ function openDrawer() {
 async function navigate(page) {
   if (!PAGES[page]) page = "home";
   state.page = page;
-  const activeTab = page === "home" || page === "dashboard" ? "home" : page === "ai" ? "ai" : "more";
+  const activeTab = page === "home" || page === "dashboard" ? "home" : "more";
   document.querySelectorAll("#navigation .nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.page === activeTab);
   });
@@ -2743,7 +2282,6 @@ async function enterApp() {
   const savedFocus = localStorage.getItem(userFocusKey());
   if (savedFocus) state.focusSubject = savedFocus;
   else state.focusSubject = "Artificial Intelligence";
-  loadSavedChats();
   const avatar = $("avatar-btn");
   if (avatar) {
     const raw = (state.user.display_name || state.user.email || "R").trim();
@@ -3053,7 +2591,6 @@ window.addEventListener("DOMContentLoaded", async () => {
 // ---------------------------------------------------------------------------
 const CMDK_COMMANDS = [
   { group: "Navigate", label: "Home", hint: "Subject Research Feed", run: () => navigate("home") },
-  { group: "Navigate", label: "Raksha AI", hint: "Grounded Research Chat", run: () => navigate("ai") },
   { group: "Navigate", label: "More", hint: "All Tools & Settings", run: () => navigate("more") },
   { group: "Tools", label: "Research Projects", hint: "Plan & RQs", run: () => navigate("projects") },
   { group: "Tools", label: "Literature Review", hint: "DOI / arXiv / Matrix", run: () => navigate("literature") },

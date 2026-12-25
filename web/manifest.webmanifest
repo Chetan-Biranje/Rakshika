@@ -1,5 +1,5 @@
 {
-  "name": "Rakshika — AI-Powered Research Platform",
+  "name": "Rakshika — Research Platform",
   "short_name": "Rakshika",
   "start_url": "/",
   "scope": "/",
@@ -7,7 +7,7 @@
   "orientation": "any",
   "background_color": "#f7f7f5",
   "theme_color": "#18181b",
-  "description": "AI-Powered Research Platform with subject-based arXiv feeds, source-grounded Raksha AI, literature matrix, and LaTeX/Overleaf exports.",
+  "description": "Open-source, evidence-first research workspace with arXiv/OpenAlex feeds, literature matrix, claim audit, and LaTeX/Overleaf exports.",
   "categories": ["education", "productivity", "research"],
   "icons": [
     {

@@ -14,7 +14,6 @@ from universal_os.api.site_grant_routes import router as site_grant_router
 from universal_os.api.fabrication_quality_routes import router as fabrication_quality_router
 from universal_os.api.accounting_routes import router as accounting_router
 from universal_os.api.admin_routes import router as admin_router
-from universal_os.api.ai_routes import router as ai_router
 from universal_os.api.attendance_sync_routes import router as attendance_sync_router
 from universal_os.api.attendance_report_routes import router as attendance_report_router
 from universal_os.api.evidence_routes import router as evidence_router
@@ -46,7 +45,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Rakshika",
         version=__version__,
-        description="AI-Powered Research Platform.",
+        description="Open-Source Research Platform.",
         docs_url="/docs" if settings.app_env != "production" else None,
         redoc_url="/redoc" if settings.app_env != "production" else None,
         openapi_url="/openapi.json" if settings.app_env != "production" else None,
@@ -124,7 +123,6 @@ def create_app() -> FastAPI:
     app.include_router(fabrication_quality_router, prefix=settings.api_prefix)
     app.include_router(site_router, prefix=settings.api_prefix)
     app.include_router(admin_router, prefix=settings.api_prefix)
-    app.include_router(ai_router, prefix=settings.api_prefix)
     return app
 
 app = create_app()

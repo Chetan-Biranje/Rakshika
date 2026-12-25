@@ -6,7 +6,7 @@
 
 <h1>Rakshika</h1>
 
-<p><strong>The open-source, evidence-first alternative to scattered research tools.</strong></p>
+<p><strong>The open-source, evidence-first research workspace — with zero external AI dependencies.</strong></p>
 
 <p>
   <a href="https://rakshika.chetanbiranje.dev/"><img src="https://img.shields.io/badge/Live%20App-rakshika.chetanbiranje.dev-007aff?style=flat-square" alt="Live App" /></a>
@@ -82,14 +82,13 @@ Researchers usually split their work across PDFs, bookmarks, spreadsheets, AI ch
 
 ---
 
-## 3-Section Product Design
+## 2-Section Product Design
 
-Instead of a noisy 15-item menu, Rakshika organizes everything into **3 calm, non-overlapping sections** (with a floating bottom bar and slide-out drawer):
+Rakshika organizes everything into **2 calm, non-overlapping sections** (with a floating bottom bar and slide-out drawer):
 
 | Section | Purpose |
 | :--- | :--- |
-| **`Home`** | **Subject-Based Research Feed.** Pick a focus topic (`Cybersecurity`, `AI Security`, `Machine Learning`, `Cloud Security`, `Privacy`, or custom). Fetches **real recent preprints from the official arXiv Atom API** with 1-click **`+ Save to Literature`**, matching **Local RAG** evidence, and clickable workspace stats. |
-| **`Raksha`** | **Dedicated AI Research Chat.** Clean bubble UI with strict evidence grounding, citations list, 1-click **`Save as Note`**, 5 quick prompt pills (*RQ Analysis, Gap Summary, Reviewer #2, Methodology Check, Abstract Outline*), and collapsible local/paid provider settings. |
+| **`Home`** | **Subject-Based Research Feed.** Pick any focus topic (automatically adapts from your project domains & recent topics). Pulls **real recent papers from arXiv + OpenAlex**, with 1-click **`+ Save to Literature`**, **Focus Timer (Pomodoro)**, workspace search, and clickable stats. |
 | **`More`** | **2×4 Tools Grid + Global Search + Settings.** Instant access to *Projects, Literature, Notes, Experiments, Datasets, Analysis, Papers, Library*, **`Ctrl K`** command palette, **Install Rakshika App**, **Full JSON Export**, Light/Dark theme, MFA, and sessions. |
 
 ---

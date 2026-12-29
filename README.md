@@ -217,14 +217,16 @@ Report vulnerabilities privately via **[SECURITY.md](SECURITY.md)**.
 ## Roadmap
 
 - [x] 3-section UI (`Home` · `Raksha` · `More`), slide-out drawer & floating bottom bar
-- [x] Live subject-based **arXiv** feed + Crossref DOI import + BibTeX / RIS / Overleaf ZIP
-- [x] Local RAG search, source-grounded Q&A, inline review threads & submission checklist
-- [x] Public `Create Account` (isolated tenants), Google OAuth 2.0 (PKCE S256) & TOTP MFA
-- [x] Installable PWA (icons, manifest, service worker & encrypted offline vault)
-- [ ] Email delivery adapter for password reset verification
-- [ ] Additional feeds (OpenAlex / Semantic Scholar)
-- [ ] Citation templates (IEEE, ACM, APA)
-- [ ] Optional signed native Android `.apk` / desktop installers (Capacitor / Tauri)
+- [x] Live **arXiv + OpenAlex** feeds, Crossref DOI & bulk **`.bib`** import, `Cite` drawer (APA/IEEE/MLA/Chicago/BibTeX), Kanban & Gap Detector
+- [x] Built-in local **`Raksha`** assistant (zero external AI APIs), `Claim Audit`, **Repro Bundle (.zip)** & PRISMA flow
+- [x] 6 Overleaf-ready paper templates (`IEEE`/`ACM`/`APA`/`PRISMA`/`Thesis`/`Lab`), `Print / Save PDF` & inline comments
+- [x] Public `Create Account` (isolated tenants), Google OAuth 2.0 (PKCE S256), TOTP MFA & Resend/SMTP email adapter
+- [x] Installable PWA + complete open-source governance pack (`CITATION.cff`, `GOVERNANCE.md`, `SUPPORT.md`, `FUNDING.yml`)
+- [ ] Co-author project collaboration invites & built-in PDF annotations
+- [ ] One-time signed password-reset email tokens & Semantic Scholar feed adapter
+- [ ] Optional signed native Android `.apk` / Tauri desktop installers
+
+See the full roadmap in **[ROADMAP.md](ROADMAP.md)**.
 
 ---
 
